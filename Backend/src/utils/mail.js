@@ -36,7 +36,7 @@ export const sendMail = async (email, subject, template) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: `Expense Tracker <${process.env.SENDER_EMAIL}>`,
+      from: `Where Is My Room <${process.env.SENDER_EMAIL}>`,
       to: [email],
       subject,
       html: template,

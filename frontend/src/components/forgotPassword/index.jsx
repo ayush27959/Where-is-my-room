@@ -2,12 +2,9 @@ import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import { Form, Input, Card, Button } from "antd";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-// import axios from "axios";
-// axios.defaults.baseURL=import.meta.env.VITE_BASE_URL
 import { toast } from "react-toastify";
 import SecondPagelayout from "../../layout/SecondPagelayout";
-// import { set } from "mongoose";
-import http  from "../../utils/http";
+import http from "../../utils/http";
 
 const { Item } = Form;
 
@@ -20,7 +17,6 @@ const ForgotPassword = () => {
   const [params] = useSearchParams();
   const [token, setToken] = useState(null);
 
-  // ✅ FIX: useEffect instead of useState
   useEffect(() => {
     const tok = params.get("token");
     if (tok) {
@@ -42,7 +38,7 @@ const ForgotPassword = () => {
         }
       );
       setToken(tok);
-    } catch (err) {
+    } catch {
       setToken(null);
     }
   };
@@ -59,130 +55,92 @@ const ForgotPassword = () => {
     }
   };
 
-const onChangePassword = async (values) => {
-  try {
-    if (values.password !== values.rePassword) 
-    return  toast.warning("Passwords do not match");
-    
-    setLoading(true);
-
-    await http.put(
-      "/api/user/change-password",
-      values,
-      {
-        headers: {
-          Authorization: `Bearer ${params.get("token")}`,
-        },
+  const onChangePassword = async (values) => {
+    try {
+      if (values.password !== values.rePassword) {
+        return toast.warning("Passwords do not match");
       }
-    );
-toast.success("Password changed successfully, please login with your new password");
-setTimeout(() => {
-  navigate("/");
-}, 3000);
-  } catch (err) {
-    toast.error(err.response ? err.response.data.message : err.message);
-  } finally {
-    setLoading(false);
-  }
-};
 
+      setLoading(true);
+
+      await http.put("/api/user/change-password", values, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      toast.success("Password changed successfully, please login with your new password");
+      setTimeout(() => {
+        navigate("/home");
+      }, 3000);
+    } catch (err) {
+      toast.error(err.response ? err.response.data.message : err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SecondPagelayout>
       <div className="flex">
-        
-        {/* Left Image */}
         <div className="w-1/2 hidden md:flex items-center justify-center">
           <img
-            src="/otp-img.jpg"
-            alt="Bank"
+            src="/room-placeholder.svg"
+            alt="A home"
             className="w-4/5 object-contain"
           />
         </div>
 
-        {/* Right Form */}
         <div className="w-full md:w-1/2 flex items-center justify-center p-2 md:p-6 bg-white">
           <Card className="w-full max-w-sm shadow-xl">
-
             <h2 className="font-bold text-[#BD5EBD] text-2xl text-center mb-6">
               {token ? "Change Password" : "Forgot Password"}
             </h2>
 
-            {
-              token ? (
-                <Form
-                  layout="vertical"
-                  onFinish={onChangePassword}
-                  form={rePassword}
-                >
-                  <Item
-                    name="password"
-                    label="Password"
-                    rules={[{ required: true }]}
-                  >
-                    <Input.Password prefix={<LockOutlined />} placeholder="Enter your new password" />
-                  </Item>
+            {token ? (
+              <Form layout="vertical" onFinish={onChangePassword} form={rePassword}>
+                <Item name="password" label="Password" rules={[{ required: true }]}>
+                  <Input.Password prefix={<LockOutlined />} placeholder="Enter your new password" />
+                </Item>
 
-                  <Item
-                    name="rePassword"
-                    label="Re-enter Password"
-                    rules={[{ required: true }]}
-                  >
-                    <Input.Password prefix={<LockOutlined />} placeholder="Re-enter your password" />
-                  </Item>
+                <Item name="rePassword" label="Re-enter Password" rules={[{ required: true }]}>
+                  <Input.Password prefix={<LockOutlined />} placeholder="Re-enter your password" />
+                </Item>
 
-                  <Item>
-                    <Button
-                      type="primary"
-                      htmlType="submit"
-                      block
-                      loading={loading}
-                      className="!bg-[#BD5EBD]"
-                    >
-                      Change Password
-                    </Button>
-                  </Item>
-                </Form>
-              ) : (
-                <Form
-                  layout="vertical"
-                  onFinish={onFinish}
-                  form={ForgotForm}
-                >
-                  <Item
-                    name="email"
-                    label="Email"
-                    rules={[{ required: true }]}
-                  >
-                    <Input prefix={<UserOutlined />}  placeholder="Enter the email"/>
+                <Item>
+                  <Button type="primary" htmlType="submit" block loading={loading} className="!bg-[#BD5EBD]">
+                    Change Password
+                  </Button>
+                </Item>
+              </Form>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-slate-600">
+                  Enter the email on your account. We’ll send a password-reset link that expires after 15 minutes.
+                </p>
+                <Form layout="vertical" onFinish={onFinish} form={ForgotForm}>
+                  <Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
+                    <Input prefix={<UserOutlined />} placeholder="you@example.com" />
                   </Item>
 
                   <Item>
-                    <Button
-                      type="primary"
-                      htmlType="submit"
-                      block
-                      loading={loading}
-                      className="!bg-[#BD5EBD]"
-                    >
-                      Forgot
+                    <Button type="primary" htmlType="submit" block loading={loading} className="!bg-[#BD5EBD]">
+                      Send reset link
                     </Button>
                   </Item>
                 </Form>
-              )
-            }
+              </>
+            )}
 
-            {/* Links */}
             <div className="flex justify-between">
               <Link to="/home" className="text-[#BD5EBD] font-bold underline">
                 Sign in
               </Link>
 
               <Link to="/signup" className="text-[#BD5EBD] font-bold underline">
-                Don’t have an account?
+                Don?t have an account?
               </Link>
             </div>
-
           </Card>
         </div>
       </div>

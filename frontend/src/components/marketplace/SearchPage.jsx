@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Input, InputNumber, Select, Spin, message } from "antd";
+import { AimOutlined, EnvironmentOutlined, SearchOutlined } from "@ant-design/icons";
+import { Link, useNavigate } from "react-router-dom";
+import ListingCard from "./ListingCard";
+import http from "../../utils/http";
+
+const readUser = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem("userInfo") || "null");
+  } catch {
+    return null;
+  }
+};
+
+const SearchPage = () => {
+  const [filters, setFilters] = useState({
+    q: "",
+    type: undefined,
+    maxRent: undefined,
+    postalCode: "",
+  });
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [detectedLocation, setDetectedLocation] = useState(null);
+  const [locationStatus, setLocationStatus] = useState("checking");
+  const navigate = useNavigate();
+  const user = readUser();
+  const requestId = useRef(0);
+  const loadingRequest = useRef(false);
+  const activeFilters = useRef({});
+  const userInteracted = useRef(false);
+  const autoLocationRequested = useRef(false);
+
+  const loadProperties = useCallback(async (nextFilters = {}, { quiet = false } = {}) => {
+    if (quiet && loadingRequest.current) return;
+    const currentRequest = ++requestId.current;
+    if (!quiet) activeFilters.current = nextFilters;
+    try {
+      if (!quiet) {
+        loadingRequest.current = true;
+        setLoading(true);
+      }
+      const params = new URLSearchParams();
+      Object.entries(nextFilters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") params.set(key, value);
+      });
+      const { data } = await http.get(`/api/properties?${params.toString()}`);
+      if (currentRequest !== requestId.current) return;
+      setProperties(data.data);
+      setTotal(data.total);
+    } catch (error) {
+      if (currentRequest === requestId.current) {
+        if (quiet) {
+          console.error("Availability refresh failed:", error);
+        } else {
+          message.error(error.response?.data?.message || "Could not load available places");
+        }
+      }
+    } finally {
+      if (currentRequest === requestId.current && !quiet) {
+        loadingRequest.current = false;
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProperties();
+  }, [loadProperties]);
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadProperties(activeFilters.current, { quiet: true });
+    };
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadProperties(activeFilters.current, { quiet: true });
+    }, 15000);
+
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadProperties]);
+
+  const searchNearMe = useCallback(({ automatic = false } = {}) => {
+    if (!navigator.geolocation) {
+      setLocationStatus("unavailable");
+      if (!automatic) message.error("Location is not available in this browser");
+      return;
+    }
+
+    setLocationStatus("checking");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const location = {
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        };
+        setDetectedLocation(location);
+
+        if (automatic && userInteracted.current) {
+          setLocationStatus("available");
+          return;
+        }
+
+        setLocationStatus("located");
+        const nextFilters = {
+          ...filters,
+          q: "",
+          postalCode: "",
+          ...location,
+          radiusKm: 10,
+        };
+        setFilters(nextFilters);
+        loadProperties(nextFilters);
+      },
+      (error) => {
+        setLocationStatus(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
+        if (!automatic) {
+          message.error(error.code === error.PERMISSION_DENIED
+            ? "Allow location access in your browser to find nearby places"
+            : "Could not get your location. Try entering a city or PIN code instead.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 },
+    );
+  }, [filters, loadProperties]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    if (filters.postalCode && !/^\d{6}$/.test(filters.postalCode)) {
+      message.warning("Enter all 6 digits of the PIN code");
+      return;
+    }
+    userInteracted.current = true;
+    loadProperties(filters);
+  };
+
+  const handleFilter = (key, value) => {
+    userInteracted.current = true;
+    if (key === "q" || key === "postalCode") {
+      setDetectedLocation(null);
+      setLocationStatus("idle");
+      setFilters((current) => {
+        const next = { ...current, [key]: value };
+        delete next.latitude;
+        delete next.longitude;
+        delete next.radiusKm;
+        return next;
+      });
+      return;
+    }
+    setFilters((current) => ({ ...current, [key]: value }));
+  };
+
+  useEffect(() => {
+    if (autoLocationRequested.current) return;
+    autoLocationRequested.current = true;
+    searchNearMe({ automatic: true });
+  }, [searchNearMe]);
+
+  const selectCity = (city) => {
+    userInteracted.current = true;
+    setDetectedLocation(null);
+    setLocationStatus("idle");
+    const nextFilters = {
+      ...filters,
+      q: city,
+      latitude: undefined,
+      longitude: undefined,
+      radiusKm: undefined,
+    };
+    setFilters(nextFilters);
+    loadProperties(nextFilters);
+  };
+
+  return (
+    <div className="marketplace">
+      <header className="marketplace-header">
+        <Link to="/" className="marketplace-brand">
+          <span className="app-brand-mark">W</span>
+          <span>Where Is My Room</span>
+        </Link>
+        <nav className="marketplace-nav" aria-label="Main navigation">
+          <Link to="/">Find a place</Link>
+          {user ? (
+            <Button onClick={() => navigate("/app")}>My dashboard</Button>
+          ) : (
+            <>
+              <Link to="/signup">Join as renter</Link>
+              <Link to="/login">Sign in</Link>
+              <Button type="primary" onClick={() => navigate("/signup?role=owner")}>List your place</Button>
+            </>
+          )}
+        </nav>
+      </header>
+
+      <section className="marketplace-hero">
+        <div className="marketplace-hero-content">
+          <span className="eyebrow"><EnvironmentOutlined /> A better place to land</span>
+          <h1>Find a place that feels like <em>yours.</em></h1>
+          <p>Explore rooms, PGs, and flats near the places that matter to you.</p>
+          <form className="property-search" onSubmit={submitSearch}>
+            <label className="search-field search-location">
+              <span>City or locality</span>
+              <Input
+                value={filters.q}
+                onChange={(event) => handleFilter("q", event.target.value)}
+                placeholder="Try Mathura, Vrindavan..."
+                prefix={<SearchOutlined />}
+                allowClear
+              />
+            </label>
+            <label className="search-field">
+              <span>PIN code</span>
+              <Input
+                value={filters.postalCode}
+                onChange={(event) => handleFilter("postalCode", event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="6-digit PIN"
+                inputMode="numeric"
+                maxLength={6}
+              />
+            </label>
+            <label className="search-field">
+              <span>Looking for</span>
+              <Select
+                value={filters.type}
+                onChange={(value) => handleFilter("type", value)}
+                placeholder="Any type"
+                allowClear
+                options={[
+                  { label: "PG", value: "PG" },
+                  { label: "Private room", value: "Room" },
+                  { label: "Flat", value: "Flat" },
+                ]}
+              />
+            </label>
+            <label className="search-field">
+              <span>Max. monthly rent</span>
+              <InputNumber
+                value={filters.maxRent}
+                onChange={(value) => handleFilter("maxRent", value)}
+                min={0}
+                step={1000}
+                placeholder="Any budget"
+                formatter={(value) => value ? `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""}
+                parser={(value) => (value || "").replace(/[₹,\s]/g, "")}
+              />
+            </label>
+            <Button type="primary" htmlType="submit" icon={<SearchOutlined />} loading={loading}>
+              Search places
+            </Button>
+            <Button
+              className="nearby-search-button"
+              htmlType="button"
+              icon={<AimOutlined />}
+              loading={locationStatus === "checking"}
+              onClick={() => {
+                userInteracted.current = true;
+                searchNearMe();
+              }}
+            >
+              Find near me
+            </Button>
+          </form>
+          {locationStatus !== "idle" && (
+            <div className={`location-status location-status-${locationStatus}`} role="status" aria-live="polite">
+              <EnvironmentOutlined />
+              {locationStatus === "checking" && "Finding your location… you can deny permission and search by city instead."}
+              {locationStatus === "located" && detectedLocation &&
+                `Your approximate location: ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}° · searching within 10 km.`}
+              {locationStatus === "available" && detectedLocation &&
+                `Location found near ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}°. Tap “Find near me” to search around you.`}
+              {locationStatus === "denied" && "Location permission is off. Allow it in your browser or search by city or PIN code."}
+              {locationStatus === "unavailable" && "We couldn’t get your location. Search by city or PIN code, or try “Find near me” again."}
+            </div>
+          )}
+          <div className="hero-quick-searches">
+            <span>Popular nearby:</span>
+            {["Mathura", "Vrindavan", "Govardhan"].map((city) => (
+              <Button
+                key={city}
+                size="small"
+                onClick={() => selectCity(city)}
+              >
+                {city}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <main className="marketplace-results">
+        <div className="results-heading">
+          <div>
+            <span className="eyebrow">Your next chapter starts here</span>
+            <h2>Places to call home</h2>
+            <p>{total} available {total === 1 ? "listing" : "listings"}</p>
+          </div>
+          <Link to="/signup?role=owner" className="owner-cta">Have a place to list? <strong>Post it free →</strong></Link>
+        </div>
+
+        {loading ? (
+          <div className="marketplace-loading"><Spin size="large" /></div>
+        ) : properties.length ? (
+          <div className="listing-grid">
+            {properties.map((property) => <ListingCard key={property._id} property={property} />)}
+          </div>
+        ) : (
+          <div className="empty-listings">
+            <img src="/room-placeholder.svg" alt="" />
+            <h3>{locationStatus === "located" ? "No nearby places found yet" : "No places match those filters yet"}</h3>
+            <p>
+              {locationStatus === "located"
+                ? "Nearby search needs listings with GPS locations. Try a city or PIN code, or ask an owner to add a location to their listing."
+                : "Try another city or clear a filter to see more available rooms and flats."}
+            </p>
+            <Button onClick={() => {
+              const cleared = { q: "", type: undefined, maxRent: undefined, postalCode: "" };
+              userInteracted.current = true;
+              setDetectedLocation(null);
+              setLocationStatus("idle");
+              setFilters(cleared);
+              loadProperties(cleared);
+            }}>
+              Clear filters
+            </Button>
+          </div>
+        )}
+      </main>
+
+      <footer className="marketplace-footer">Where Is My Room · Find your next place with confidence.</footer>
+    </div>
+  );
+};
+
+export default SearchPage;

@@ -3,7 +3,7 @@ env.config();
 
 export const forgotPasswordTemplate = (fullname, link) => {
   const currentYear = new Date().getFullYear();
-  const supportEmail = process.env.SENDER_EMAIL || "support@expensetracker.com";
+  const supportEmail = process.env.SENDER_EMAIL || "support@whereismyroom.example";
 
   return `
 <!doctype html>
@@ -15,7 +15,7 @@ export const forgotPasswordTemplate = (fullname, link) => {
   </head>
   <body style="margin:0;padding:0;background-color:#f4f6f8;font-family:Helvetica,Arial,sans-serif;">
     <div style="display:none;max-height:0px;overflow:hidden;mso-hide:all;">
-      Reset your password — this link expires in 1 hour.
+      Reset your password — this link expires in 15 minutes.
     </div>
 
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
@@ -25,7 +25,7 @@ export const forgotPasswordTemplate = (fullname, link) => {
             <!-- Header / Logo -->
             <tr>
               <td style="padding:20px 24px;text-align:center;background:#ffffff;">
-                <h1 style="margin:0;font-size:22px;font-weight:600;color:#111827;">Expense Tracker</h1>
+                <h1 style="margin:0;font-size:22px;font-weight:600;color:#111827;">Where Is My Room</h1>
               </td>
             </tr>
 
@@ -37,7 +37,7 @@ export const forgotPasswordTemplate = (fullname, link) => {
                 </p>
 
                 <p style="margin:0 0 20px;font-size:16px;line-height:1.5;">
-                  We received a request to reset your password. Click the button below to choose a new password. This link will expire in <strong>1 hour</strong>.
+                  We received a request to reset your password. Click the button below to choose a new password. This link will expire in <strong>15 minutes</strong>.
                 </p>
 
                 <!-- Button -->
@@ -83,10 +83,10 @@ export const forgotPasswordTemplate = (fullname, link) => {
             <!-- Footer -->
             <tr>
               <td style="padding:18px 24px;background:#f8fafc;color:#9ca3af;font-size:13px;text-align:center;">
-                <div style="margin-bottom:8px;">Thanks, <strong>Expense Tracker</strong></div>
+                <div style="margin-bottom:8px;">Thanks, <strong>Where Is My Room</strong></div>
                 <div style="color:#9ca3af">If you need help, email <a href="mailto:${supportEmail}" style="color:#9ca3af;text-decoration:underline;">${supportEmail}</a></div>
                 <div style="margin-top:12px;font-size:12px;color:#cbd5e1;">
-                  This link expires in 1 hour. For security, do not share this email.
+                  This link expires in 15 minutes. For security, do not share this email.
                 </div>
               </td>
             </tr>
@@ -96,7 +96,7 @@ export const forgotPasswordTemplate = (fullname, link) => {
           <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;margin-top:12px;">
             <tr>
               <td style="text-align:center;font-size:12px;color:#9aa0a6;padding:6px 12px;">
-                © ${currentYear} Expense Tracker. All rights reserved.
+                © ${currentYear} Where Is My Room. All rights reserved.
               </td>
             </tr>
           </table>

@@ -26,7 +26,7 @@ export const verifyTokenGuard = (req, res, next) => {
 };
 
 
-const invalid =async (res) => {
+const invalid = async (res) => {
   res.cookie("authToken", null, {
     httpOnly: true,
     secure: process.env.ENVIRONMENT !== "DEV",
@@ -36,23 +36,24 @@ const invalid =async (res) => {
     maxAge: 0,
   });
 
-  res.status(400).json({ message: "Bad Request" });
+  res.status(401).json({ message: "Authentication required" });
 };
 
-export const AdminUserGuard =async (req, res, next) => {
-  const { authToken } = req.cookies;
+export const AdminUserGuard = async (req, res, next) => {
+  try {
+    const token = req.cookies?.authToken || req.headers.authorization?.split(" ")[1];
 
-  if (!authToken)
-     return invalid(res);
+    if (!token) return invalid(res);
 
-  const payload=await jwt.verify(authToken, process.env.AUTH_SECRETE)
+    const payload = await jwt.verify(token, process.env.AUTH_SECRETE);
 
-  if(payload.role !== "user" && payload.role !== "admin")
+    if (!["user", "tenant", "owner", "admin"].includes(payload.role)) return invalid(res);
+
+    req.user = payload;
+    next();
+  } catch (error) {
     return invalid(res);
-
-
-  req.user=payload;
-  next();
+  }
 };
 // export const AdminUserGuard = (req, res, next) => {
 //   try {
@@ -80,18 +81,19 @@ export const AdminUserGuard =async (req, res, next) => {
 //     return res.status(401).json({ message: "Invalid token" });
 //   }
 // };
-export const AdminGuard =async (req, res, next) => {
-  const { authToken } = req.cookies;
+export const AdminGuard = async (req, res, next) => {
+  try {
+    const token = req.cookies?.authToken || req.headers.authorization?.split(" ")[1];
 
-  if (!authToken)
-     return invalid(res);
+    if (!token) return invalid(res);
 
-  const payload=await jwt.verify(authToken, process.env.AUTH_SECRETE)
+    const payload = await jwt.verify(token, process.env.AUTH_SECRETE);
 
-  if( payload.role !== "admin")
+    if (payload.role !== "admin") return invalid(res);
+
+    req.user = payload;
+    next();
+  } catch (error) {
     return invalid(res);
-
-
-  req.user=payload;
-  next();
+  }
 };

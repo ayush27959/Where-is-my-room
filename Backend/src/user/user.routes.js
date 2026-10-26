@@ -1,7 +1,7 @@
 import {Router} from 'express';
-import { createUser ,loginUser,sendEmail ,
+import { createUser ,loginUser, resendEmailVerification, verifyEmailAddress,
      ForgotPassword,verifyToken
-    ,changePassword ,logout,getAllUsers,updateStatus
+    ,changePassword ,logout,getAllUsers,updateStatus,updateUserRole,getFavorites,toggleFavorite,getProfile,updateProfile,requestOwnerVerification
     } from './user.controller.js';
 
 import { AdminUserGuard, verifyTokenGuard,AdminGuard  } from '../middleware/guard.js';  
@@ -10,15 +10,15 @@ const userRouter = Router();
 // @Post //api//user/signup
 userRouter.post("/signup", createUser);
 userRouter.post("/login", loginUser);
+userRouter.post("/verification/resend", resendEmailVerification);
+userRouter.post("/verification/confirm", verifyEmailAddress);
 // @get /api/user/logout
 userRouter.get("/logout", logout);
 // route for send user data to user 
 userRouter.get("/get",AdminGuard , getAllUsers);
 // route for send user data to user status
 userRouter.put("/status/:id",AdminGuard , updateStatus);
-// route for send email to user 
-// userRouter.post("/sendmail",sendEmail)
-userRouter.post("/send-mail", sendEmail);
+userRouter.put("/role/:id",AdminGuard , updateUserRole);
 //@pos //api/user/forgot-password
 userRouter.post("/forgot-password", ForgotPassword);
     //@pos //api/user/forgot-password
@@ -26,9 +26,11 @@ userRouter.post("/forgot-password", ForgotPassword);
     // @put //api/user/change-password
     userRouter.put("/change-password", verifyTokenGuard,changePassword);
     // @get  //api/user/session
-    userRouter.get("/session",AdminUserGuard, (req,res)=>{
-  return res.json( req.user);
-    
-    })
+    userRouter.get("/session", AdminUserGuard, getProfile);
+    userRouter.get("/profile", AdminUserGuard, getProfile);
+    userRouter.put("/profile", AdminUserGuard, updateProfile);
+    userRouter.post("/verification/request", AdminUserGuard, requestOwnerVerification);
+    userRouter.get("/favorites", AdminUserGuard, getFavorites);
+    userRouter.put("/favorites/:propertyId", AdminUserGuard, toggleFavorite);
  
 export default userRouter;

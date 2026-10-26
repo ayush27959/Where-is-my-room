@@ -1,171 +1,119 @@
-import Homelayout from "../../../layout/Homelayout";
-import {LockOutlined, UserOutlined,PhoneOutlined} from "@ant-design/icons"
-import { Form, Input ,Card } from "antd";
-import { Button } from "antd";
-import { Link } from "react-router-dom";
-import { toast } from "react-toastify";
-import axios from "axios";
+import { LockOutlined, UserOutlined, PhoneOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Form, Input, Select, message } from "antd";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
+import Homelayout from "../../../layout/Homelayout";
 import http from "../../../utils/http";
-axios.defaults.baseURL=import.meta.env.VITE_BASE_URL
 
+const { Item } = Form;
 
-const {Item} =Form;
+const Signup = () => {
+  const [signupForm] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [verificationEmailError, setVerificationEmailError] = useState("");
+  const [resending, setResending] = useState(false);
+  const [params] = useSearchParams();
+  const initialRole = params.get("role") === "owner" ? "owner" : "tenant";
 
-const Signup =() =>{
-const [signupForm]=Form.useForm();
-    const [fromData,setFormData]=useState(null);
-    const [otp,setOtp]=useState(null);
-    const [loading,setLoading]=useState(false);
+  const onFinish = async (values) => {
+    try {
+      setLoading(true);
+      const { data } = await http.post("/api/user/signup", values);
+      setRegisteredEmail(data.email || values.email);
+      setVerificationEmailError("");
+      message.success("Check your email for a verification link.");
+    } catch (error) {
+      if (error.response?.data?.code === "VERIFICATION_EMAIL_FAILED") {
+        setRegisteredEmail(error.response.data.email || values.email);
+        setVerificationEmailError(error.response.data.message);
+      }
+      message.error(error.response?.data?.message || "Unable to create your account");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-const onFinish=async(values)=>{
-   try{
-        setLoading(true);
-const {data}=await http.post("/api/user/send-mail",values);
-setOtp(data.otp);
-setFormData(values);
-   }
-   catch(err){
-    toast.error(err.response ? err.response.data.message : err.message)
-    setOtp(null);
-    setFormData(null);
-   } finally{
-    setLoading(false);
-   }
-}
-const onSignup=async(values)=>{
-   try{
-       if(Number(values.otp) !== Number(otp))
-        return  toast.error("OTP Not match");
-    setLoading(true);
-await http.post("/api/user/signup", fromData);
+  const resendVerification = async () => {
+    try {
+      setResending(true);
+      const { data } = await http.post("/api/user/verification/resend", { email: registeredEmail });
+      setVerificationEmailError("");
+      message.success(data.message);
+    } catch (error) {
+      message.error(error.response?.data?.message || "Unable to resend the verification email");
+    } finally {
+      setResending(false);
+    }
+  };
 
-    // await axios.post("/api/user/signup",formData);
-    
-    toast.success("Signup success ");
-setOtp(null);
-setFormData(null); 
-signupForm.resetFields();
-   }
-   catch(err){
-    setOtp(null);
-    setFormData(null);
-    toast.error(err.response ? err.response.data.message : err.message);
-   } finally{
-    setLoading(false);
-   }
-}
-    return(
-<Homelayout>
-    <div className="flex">
-<div className="w-1/2 hidden md:flex items-center justify-content-center ">
-<img 
-src="/exp-img.jpg"
-alt="Bank"
-className="w-4/5 object-contain"
-/>
-</div>
-<div className="w-full md:w-1/2 flex items-center justify-content-center p-2 md:p-6 bg-white">
-     <Card className='w-full max-w-sm shadow-xl '>
-    <h1 className="font-bold text-[#FF7335C] text-2xl text-center mb-6">
-        Track your Expense 
-    </h1>
-    <h6 className="font-bold !text-[#FF735c]  text-center mb-6">
-    VERIFY YOUr EMAIL
-    </h6>
-{
-    otp?
-    <Form name="Login-form" layout="vertical"  
-    onFinish={onSignup}
-    >
-    <Item name='otp'
-    label="OTP"
-    rules={[{required:true}]}>
-        <Input.OTP prefix={<UserOutlined />}
-        
-        placeholder="Enter your OTP"
-        />
-        
-    </Item> 
-<Item>
-        <Button type="text"
-      loading={loading}
-        htmlType="submit"
-        block
-        className='!bg-[#FF735C] !text-white !font-bold ' >
-            Verify Now 
-        </Button>
-    </Item>
-</Form>
-:
-<Form name="Login-form" layout="vertical"  onFinish={onFinish} form={signupForm}>
-    <Item name='fullname'
-    label="fullname"
-    rules={[{required:true}]}>
-        <Input prefix={<UserOutlined />}
-        
-        placeholder="Enter your fullname"
-        />
-        
-    </Item> 
-    <Item name='mobile'
-    label="mobile"
-    rules={[{required:true}]}>
-        <Input prefix={<PhoneOutlined />}
-        
-        placeholder="Enter your mobile number"
-        />
-        
-    </Item> 
-    <Item name='email'
-    label="Email"
-    rules={[{required:true}]}>
-        <Input prefix={<UserOutlined />}
-        
-        placeholder="Enter the Email"
-        />
-        
-    </Item> 
-    <Item name='password'
-    label="password"
-    rules={[{required:true}]}>
-        <Input.Password prefix={<LockOutlined />}
-        
-        placeholder="Enter the password"
-        />
-        
-    </Item> 
+  return (
+    <Homelayout>
+      <section className="auth-shell">
+        <div className="auth-intro">
+          <span className="mb-5 text-sm font-bold uppercase tracking-[0.15em] text-teal-200">Join Where Is My Room</span>
+          <h1>Start your next chapter here.</h1>
+          <p>Create a renter account to save places and contact owners, or choose owner to publish a room, PG, or flat.</p>
+        </div>
+        <div className="auth-form">
+          <Card>
+            {registeredEmail ? (
+              <>
+                <h2 className="mb-2 text-2xl font-bold tracking-tight text-slate-900">Verify your email</h2>
+                <Alert
+                  className="mb-5"
+                  type={verificationEmailError ? "error" : "info"}
+                  showIcon
+                  message={verificationEmailError || "One more step to activate your account"}
+                  description={!verificationEmailError
+                    ? `We sent a verification link to ${registeredEmail}. Open it to verify your address, then sign in. The link expires in 24 hours.`
+                    : `Your account is saved, but the email could not be delivered. Check your email settings, then try sending the link again to ${registeredEmail}.`}
+                />
+                <Button block loading={resending} onClick={resendVerification}>Resend verification email</Button>
+                <p className="mt-5 mb-0 text-sm text-slate-500">
+                  Already verified? <Link className="font-semibold" to="/login">Sign in</Link>
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">Create account</h2>
+                <p className="mb-7 text-sm text-slate-500">Tell us a little about yourself. We’ll email you a link to verify your address.</p>
+                <Form form={signupForm} layout="vertical" onFinish={onFinish} initialValues={{ role: initialRole }}>
+              <Item name="fullname" label="Full name" rules={[{ required: true }]}>
+                <Input prefix={<UserOutlined />} placeholder="Your full name" size="large" />
+              </Item>
+              <Item name="mobile" label="Mobile" rules={[{ required: true }]}>
+                <Input prefix={<PhoneOutlined />} placeholder="Your mobile number" size="large" />
+              </Item>
+              <Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
+                <Input prefix={<UserOutlined />} placeholder="you@example.com" size="large" />
+              </Item>
+              <Item name="role" label="I am here to" rules={[{ required: true }]}>
+                <Select
+                  size="large"
+                  options={[
+                    { label: "Find a place to rent", value: "tenant" },
+                    { label: "List a place for rent", value: "owner" },
+                  ]}
+                />
+              </Item>
+              <Item name="password" label="Password" rules={[{ required: true, min: 8, message: "Use at least 8 characters" }]}>
+                <Input.Password prefix={<LockOutlined />} placeholder="At least 8 characters" size="large" />
+              </Item>
+              <Item className="!mb-4">
+                <Button type="primary" htmlType="submit" block size="large" loading={loading} className="!rounded-xl !font-semibold">
+                  Create account
+                </Button>
+              </Item>
+                </Form>
+                <p className="mb-0 text-sm text-slate-500">Already registered? <Link className="font-semibold" to="/login">Sign in</Link></p>
+              </>
+            )}
+          </Card>
+        </div>
+      </section>
+    </Homelayout>
+  );
+};
 
-    <Item>
-        <Button type="text"
-        loading={loading}
-        htmlType="submit"
-        block
-        className='!bg-[#FF735C] !text-white !font-bold ' >
-            Signup
-        </Button>
-    </Item>
-</Form>
-
-
-}
-<div className="flex justify-end">
-  <Link
-    to="/home"
-    className="text-[#FF735C] font-bold underline"
-  >
-    Already have an account
-  </Link>
-</div>
-
-
-
-   </Card>
-</div>
-
-  </div>
-</Homelayout>
-  
-    )
-}
 export default Signup;

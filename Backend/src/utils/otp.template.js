@@ -35,7 +35,7 @@ export const otpTemplate = (otp) => {
                 Please do not share this code with anyone for security reasons.
               </p>
               <p style="font-size:13px; color:#555;">
-                This OTP is sent by Expense Tracker. Enter it to complete your verification process.
+                This OTP is sent by Where Is My Room. Enter it to complete your verification process.
               </p>
             </td>
           </tr>
@@ -43,7 +43,7 @@ export const otpTemplate = (otp) => {
           <!-- Footer -->
           <tr>
             <td align="center" style="background:#f8f9fa; padding:15px; font-size:12px; color:#999999;">
-              © 2026 Expense Tracker. All rights reserved.
+              © 2026 Where Is My Room. All rights reserved.
             </td>
           </tr>
         </table>
