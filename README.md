@@ -9,6 +9,9 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 - Tenant and owner accounts
 - Email verification for new accounts, with resend link and login protection until verified
 - Password reset email with a separate, expiring reset link
+- Owner account completion checklist with a consent-based camera-captured profile photo
+- Owner ID submission for PAN, Aadhaar, or Voter ID, with encrypted storage and an admin-only review screen
+- Public Help & Support form for suspected fraud, safety concerns, and crime reports; admins review and manage report status
 - Saved properties and owner enquiries
 - Booking requests with an explicitly simulated ₹500 demo payment (no real money is charged)
 - Room visit requests with owner confirmation or decline and in-app status updates
@@ -35,7 +38,7 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 
 Prerequisites: Node.js 18+ and a MongoDB connection string.
 
-1. Configure `Backend/.env` with `DB_URL`, `AUTH_SECRETE`, `FORGOT_TOKEN_SECRET`, `DOMAIN`, and email settings. Email delivery uses Resend when `RESEND_API_KEY` is set; otherwise configure `SENDER_EMAIL` and a Gmail app password as `SENDER_PASSWORD`. Both signup verification and forgot-password links require a working sender. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
+1. Configure `Backend/.env` with `DB_URL`, `AUTH_SECRETE`, `FORGOT_TOKEN_SECRET`, `DOMAIN`, and email settings. `DB_URL` should point to your Atlas cluster; this app explicitly uses the `where-is-my-room` database so its collections stay separate from the Crypto Tracker and Expense Tracker databases. Email delivery uses Resend when `RESEND_API_KEY` is set; otherwise configure `SENDER_EMAIL` and a Gmail app password as `SENDER_PASSWORD`. Both signup verification and forgot-password links require a working sender. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
 2. Set `frontend/.env` so `VITE_BASE_URL` points to the backend, for example `http://localhost:3030`.
    - For local development, open both the frontend and API with the same host (`localhost` or `127.0.0.1`) so the browser sends the login cookie correctly. The frontend automatically matches loopback API URLs to the current page host.
 3. Start the backend:
@@ -66,9 +69,19 @@ The upload form discloses that photos are sent to Sightengine and requires the o
 
 For local testing, accepted images are stored under `Backend/uploads`. This local-disk storage is not suitable for ephemeral/serverless deployments; configure persistent or cloud storage before deploying there.
 
+## Owner account completion and ID review
+
+The owner dashboard includes a profile-completion checklist for contact details, verified email, profile photo, and ID submission. Owners can select PAN, Aadhaar, or Voter ID, then take a photo with a mobile camera or choose a JPEG, PNG, or WebP image up to 8 MB. Submission requires consent. The camera-captured profile photo remains a separate feature and is not compared to the ID.
+
+The backend validates the image type and encrypts the image with AES-256-GCM before saving it in the owner's MongoDB record. The encryption key must be kept secret and backed up securely; losing or changing it makes stored images unreadable. Only admin-authenticated routes can list submissions, view decrypted images, and mark them reviewed or request a new ID. Owners and renters cannot retrieve submitted ID images. The encrypted image remains with the owner record and is removed when that record is deleted.
+
+Configure `OWNER_ID_ENCRYPTION_KEY` in `Backend/.env` as a base64-encoded 32-byte key. Generate one locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` and keep a secure backup. Never put it in frontend variables, source control, or chat. This feature stores highly sensitive identity images; confirm applicable privacy/legal requirements and secure MongoDB access/backups before production use. Admin review does not prove legal ownership of a room.
+
 ## Location search and sample listings
 
 Search supports Indian 6-digit PIN codes, and owners can use a PIN code to suggest the city, state, and post office when creating a listing. The room finder requests browser GPS permission when opened and searches within 10 km if allowed. It shows approximate coordinates and a retry button; if permission is denied or location is unavailable, people can search by city or PIN code. The current-location search is not saved to the user's profile and does not use a reverse-geocoding service. Exact listing coordinates are not returned by public listing APIs.
+
+The **Help & Support** form appears below the search results and accepts reports of suspected fraud, safety concerns, or crime. Reports can be submitted without signing in; reporter contact details and the reported account/listing are optional. Only admins can see reports and update their status. Reports do not automatically disable accounts; only an admin can disable one from the **People** tab after review. The form is not an emergency service and does not contact law enforcement.
 
 The PIN lookup tries the free Zippopotam.us service, then the free India Post PIN-code API, and includes an offline directory for common Mathura PIN codes. No API key is required. PIN lookup only suggests an address; owners can edit the city, state, and locality and should capture GPS separately for accurate distance calculations. The free in-app assistant uses current listing data and simple matching rules; it does not send chat messages to a paid AI provider.
 
@@ -87,7 +100,7 @@ The script only creates/updates the `demo-owner@whereismyroom.local` owner and e
 
 Select **Find a place to rent** or **List a place for rent** during signup. New listings are visible in search without a listing-verification step. Administrators can update availability or remove listings from `/admin`.
 
-Room owners can request an admin review of their account from the owner dashboard. Admins can mark the request reviewed or needing follow-up from **Owner review** in `/admin`. This is a manual profile-review workflow only: the app does not collect Aadhaar numbers or images, selfies, or perform face matching. Do not mark an owner reviewed as Aadhaar-verified; use a separate secure verification process if identity verification is required.
+Room owners can request an admin review of their account from the owner dashboard. Admins can mark the request reviewed or needing follow-up from **Owner review** in `/admin`. Submitted ID images are handled separately under **Owner IDs** in the admin dashboard and are visible only to admins. Neither an ID review nor the separate camera-captured profile photo proves legal ownership of a room; the photo is not compared to the ID.
 
 To grant administrator access to an account you control, update that account in MongoDB:
 
@@ -103,6 +116,7 @@ db.users.updateOne(
 - `GET /api/properties` — search available listings
 - `GET /api/location/pincode/:pincode` — free Indian PIN-code lookup
 - `POST /api/assistant/chat` — free listing-aware room-finding assistant
+- `POST /api/support/reports` — submit a public fraud, safety, or crime report
 - `GET /api/properties/:id` — listing details
 - `POST /api/properties` — create an owner listing
 - `POST /api/properties/images` — upload and AI-screen an owner photo (multipart field `image`, consent field `consent=true`)
@@ -121,6 +135,7 @@ db.users.updateOne(
 - `GET /api/reviews/:id` and `POST /api/reviews/:id` — listing reviews (a renter needs an accepted enquiry)
 - `GET /api/admin/overview` — marketplace statistics
 - `/api/admin/properties`, `/api/admin/inquiries`, `/api/admin/reviews`, `/api/admin/owner-verification` — admin tools, including manual owner-profile review
+- `GET /api/admin/support/reports` and `PATCH /api/admin/support/reports/:id` — admin-only support report queue and status updates
 - `GET /api/bookings/admin` — admin view of booking requests and simulated payment methods
 
 ## Demo booking payments

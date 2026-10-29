@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import http from "../../../utils/http";
+import { useLanguage } from "../../../context/LanguageContextCore";
 
 const { Item } = Form;
 
@@ -13,6 +14,7 @@ const Login = () => {
   const [verificationEmail, setVerificationEmail] = useState("");
   const [resending, setResending] = useState(false);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const onFinish = async (values) => {
     setVerificationEmail("");
@@ -48,47 +50,47 @@ const Login = () => {
     <section className="auth-shell">
       <div className="auth-intro">
         <span className="mb-5 text-sm font-bold uppercase tracking-[0.15em] text-teal-200">
-          Welcome back
+          {t("Welcome back")}
         </span>
-        <h1>Find your place. Make it home.</h1>
-        <p>Sign in to revisit your shortlist, talk with property owners, or manage the places you have listed.</p>
+        <h1>{t("Find your place. Make it home.")}</h1>
+        <p>{t("Sign in to revisit your shortlist, talk with property owners, or manage the places you have listed.")}</p>
       </div>
       <div className="auth-form">
         <Card>
-          <h2 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">Sign in</h2>
-          <p className="mb-7 text-sm text-slate-500">Enter your account details to continue.</p>
+          <h2 className="mb-1 text-2xl font-bold tracking-tight text-slate-900">{t("Sign in")}</h2>
+          <p className="mb-7 text-sm text-slate-500">{t("Enter your account details to continue.")}</p>
           {verificationEmail && (
             <Alert
               className="mb-5"
               type="warning"
               showIcon
-              message="Email verification required"
+              message={t("Email verification required")}
               description={(
                 <div>
-                  <p>Verify {verificationEmail} before signing in. Check your inbox and spam folder.</p>
+                  <p>{t("Verify your email before signing in. Check your inbox and spam folder.")} ({verificationEmail})</p>
                   <Button size="small" loading={resending} onClick={resendVerification}>
-                    Resend verification email
+                    {t("Resend verification email")}
                   </Button>
                 </div>
               )}
             />
           )}
           <Form name="Login-form" layout="vertical" onFinish={onFinish} form={loginForm}>
-            <Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
+            <Item name="email" label={t("Email")} rules={[{ required: true, type: "email" }]}>
               <Input prefix={<UserOutlined />} placeholder="you@example.com" size="large" />
             </Item>
-            <Item name="password" label="Password" rules={[{ required: true }]}>
-              <Input.Password prefix={<LockOutlined />} placeholder="Enter your password" size="large" />
+            <Item name="password" label={t("Password")} rules={[{ required: true }]}>
+              <Input.Password prefix={<LockOutlined />} placeholder={t("Enter your password")} size="large" />
             </Item>
             <Item className="!mb-4">
               <Button type="primary" htmlType="submit" block size="large" loading={loading} className="!rounded-xl !font-semibold">
-                Sign in
+                {t("Sign in")}
               </Button>
             </Item>
           </Form>
           <div className="flex flex-wrap justify-between gap-3 text-sm font-semibold">
-            <Link to="/forgot-password">Forgot password?</Link>
-            <Link to="/signup">Create an account</Link>
+            <Link to="/forgot-password">{t("Forgot password?")}</Link>
+            <Link to="/signup">{t("Create an account")}</Link>
           </div>
         </Card>
       </div>

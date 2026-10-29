@@ -3,16 +3,18 @@ import { Button, Card, Tag, message } from "antd";
 import { EnvironmentOutlined, HeartFilled, HeartOutlined, HomeOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import http from "../../utils/http";
+import { useLanguage } from "../../context/LanguageContextCore";
 
 const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
   const [saved, setSaved] = useState(initiallySaved);
   const [saving, setSaving] = useState(false);
+  const { t } = useLanguage();
 
   const toggleSaved = async (event) => {
     event.preventDefault();
     event.stopPropagation();
     if (!sessionStorage.getItem("userInfo")) {
-      message.info("Sign in to save listings");
+      message.info(t("Sign in to save listings"));
       return;
     }
 
@@ -37,7 +39,7 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
           className="listing-image"
           onError={(event) => { event.currentTarget.src = "/room-placeholder.svg"; }}
         />
-        <Tag className="listing-type">{property.propertyType}</Tag>
+        <Tag className="listing-type">{t(property.propertyType)}</Tag>
         {property.isDemo && <Tag color="blue" className="listing-sample">Sample</Tag>}
       </Link>
     }>
@@ -51,7 +53,7 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
         </div>
         <Button
           type="text"
-          aria-label={saved ? "Remove from saved listings" : "Save listing"}
+          aria-label={t(saved ? "Remove from saved listings" : "Save listing")}
           icon={saved ? <HeartFilled className="text-rose-500" /> : <HeartOutlined />}
           loading={saving}
           onClick={toggleSaved}
@@ -60,10 +62,10 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
       <div className="listing-card-footer">
         <div>
           <strong>₹ {Number(property.monthlyRent).toLocaleString("en-IN")}</strong>
-          <span> / month</span>
+          <span>{t(" / month")}</span>
         </div>
-        <span><HomeOutlined /> {property.furnishing || "Furnished"}</span>
-        {Number.isFinite(property.distanceKm) && <span>{property.distanceKm} km away</span>}
+        <span><HomeOutlined /> {t(property.furnishing || "Furnished")}</span>
+        {Number.isFinite(property.distanceKm) && <span>{property.distanceKm} km {t("away")}</span>}
       </div>
     </Card>
   );

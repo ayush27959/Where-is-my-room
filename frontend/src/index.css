@@ -15,6 +15,18 @@
   --canvas: #f4f7f8;
 }
 
+:root[data-language="hi"] {
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
+}
+
+.language-selector {
+  min-width: 104px;
+}
+
+.language-selector .ant-select-selector {
+  min-height: 36px !important;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -124,18 +136,28 @@ a {
   border-inline-end: 0;
 }
 
-.app-sidebar .ant-menu-item {
+.app-sidebar .ant-menu .ant-menu-item {
   margin-inline: 12px;
   width: calc(100% - 24px);
+  color: #e6f4f1 !important;
   border-radius: 10px;
 }
 
-.app-sidebar .ant-menu-item-selected {
+.app-sidebar .ant-menu .ant-menu-item .ant-menu-title-content,
+.app-sidebar .ant-menu .ant-menu-item .ant-menu-item-icon {
+  color: #e6f4f1 !important;
+}
+
+.app-sidebar .ant-menu .ant-menu-item-selected {
   color: #fff !important;
   background: #087f73 !important;
 }
 
-.app-sidebar .ant-menu-item:hover {
+.app-sidebar .ant-menu .ant-menu-item-selected .ant-menu-title-content,
+.app-sidebar .ant-menu .ant-menu-item-selected .ant-menu-item-icon,
+.app-sidebar .ant-menu .ant-menu-item:hover,
+.app-sidebar .ant-menu .ant-menu-item:hover .ant-menu-title-content,
+.app-sidebar .ant-menu .ant-menu-item:hover .ant-menu-item-icon {
   color: #fff !important;
 }
 
@@ -919,6 +941,303 @@ a {
   margin-bottom: 28px;
 }
 
+.owner-account-card .ant-card-body {
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.owner-account-heading,
+.owner-id-heading,
+.owner-id-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.owner-account-heading h2 {
+  margin: 5px 0 4px;
+  color: #18313d;
+  font-size: clamp(20px, 2.4vw, 25px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.owner-account-heading p {
+  margin: 0;
+  color: #70828a;
+  font-size: 13px;
+}
+
+.owner-account-eyebrow {
+  color: #087f73;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.owner-completion-badge {
+  display: grid;
+  min-width: 64px;
+  justify-items: center;
+  gap: 2px;
+  color: #74848b;
+  font-size: 10px;
+}
+
+.owner-completion-badge strong {
+  color: #18313d;
+  font-size: 18px;
+  line-height: 1.1;
+}
+
+.owner-avatar {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border: 2px solid #d9eeea;
+  border-radius: 50%;
+}
+
+.owner-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  color: #087f73;
+  font-size: 18px;
+  font-weight: 700;
+  background: #eaf6f3;
+}
+
+.owner-progress {
+  margin: 16px 0 18px;
+}
+
+.owner-progress .ant-progress-inner {
+  background: #edf2f2;
+}
+
+.owner-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.owner-checklist-item {
+  display: flex;
+  min-width: 0;
+  min-height: 62px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  background: #f8faf9;
+  border: 1px solid #e8efee;
+  border-radius: 12px;
+}
+
+.owner-checklist-item.is-complete {
+  background: #f2faf7;
+  border-color: #d9eee6;
+}
+
+.owner-step-icon,
+.owner-id-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #73858b;
+  background: #edf2f2;
+  border-radius: 10px;
+}
+
+.owner-checklist-item.is-complete .owner-step-icon {
+  color: #16805d;
+  background: #e0f4eb;
+}
+
+.owner-step-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.owner-step-copy strong {
+  overflow: hidden;
+  color: #29414a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner-step-copy small {
+  color: #829198;
+  font-size: 10px;
+}
+
+.owner-listing-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 11px 13px;
+  color: #855d19;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff8e8;
+  border: 1px solid #f5e6bd;
+  border-radius: 10px;
+}
+
+.owner-notice-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  background: #e5a526;
+  border-radius: 50%;
+}
+
+.owner-id-panel {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+  padding: 16px;
+  background: #fbfcfc;
+  border: 1px solid #e6edef;
+  border-radius: 14px;
+}
+
+.owner-id-title {
+  justify-content: flex-start;
+}
+
+.owner-id-icon {
+  color: #087f73;
+  background: #e5f4f1;
+}
+
+.owner-id-title h3 {
+  margin: 0 0 2px;
+  color: #243d47;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.owner-id-title span:not(.owner-id-icon) {
+  color: #839198;
+  font-size: 10px;
+}
+
+.owner-id-heading .ant-tag {
+  margin-inline-end: 0;
+}
+
+.owner-id-panel .ant-checkbox-wrapper {
+  color: #71828a;
+  font-size: 11px;
+}
+
+.owner-id-panel > .ant-btn-primary {
+  justify-self: start;
+}
+
+.owner-review-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  background: #fff;
+  border: 1px solid #e6edef;
+  border-radius: 12px;
+}
+
+.owner-review-row > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+
+.owner-review-row strong {
+  color: #29414a;
+  font-size: 12px;
+}
+
+.owner-review-row span {
+  color: #829198;
+  font-size: 11px;
+}
+
+.owner-support-section {
+  max-width: 920px;
+}
+
+.owner-support-section .support-report-card {
+  margin-bottom: 24px;
+}
+
+.support-contact-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.support-contact-option {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+  background: #f8faf9;
+  border: 1px solid #e6edef;
+  border-radius: 12px;
+}
+
+a.support-contact-option:hover {
+  color: inherit;
+  border-color: #b7ddd5;
+  background: #f3faf8;
+}
+
+.support-contact-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #087f73;
+  background: #e5f4f1;
+  border-radius: 10px;
+}
+
+.support-whatsapp-icon {
+  color: #16805d;
+  background: #e4f5ea;
+}
+
+.support-contact-option > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.support-contact-option small {
+  color: #829198;
+  font-size: 11px;
+}
+
+.support-contact-option strong {
+  overflow: hidden;
+  color: #29414a;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-listing-cell {
   display: flex;
   min-width: 240px;
@@ -968,6 +1287,22 @@ a {
 }
 
 @media (max-width: 767px) {
+  .support-contact-options {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-account-heading {
+    align-items: flex-start;
+  }
+
+  .owner-review-row {
+    flex-wrap: wrap;
+  }
+
   .app-topbar {
     height: 62px;
     padding-inline: 16px;

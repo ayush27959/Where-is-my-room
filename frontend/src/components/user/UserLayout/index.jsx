@@ -1,8 +1,19 @@
 import { useState } from "react";
 import { Button, Layout, Menu, message } from "antd";
-import { HomeOutlined, LoginOutlined, MenuOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  CustomerServiceOutlined,
+  HomeOutlined,
+  IdcardOutlined,
+  LoginOutlined,
+  MenuOutlined,
+  PlusCircleOutlined,
+  SearchOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import http from "../../../utils/http";
+import { LanguageSelector } from "../../../context/LanguageContext";
+import { useLanguage } from "../../../context/LanguageContextCore";
 
 const { Sider, Header, Content } = Layout;
 
@@ -11,6 +22,7 @@ const UserLayout = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { t } = useLanguage();
   let user = null;
   try {
     user = JSON.parse(sessionStorage.getItem("userInfo") || "null");
@@ -31,10 +43,18 @@ const UserLayout = () => {
     }
   };
 
-  const items = [
-    { key: "/app", icon: <HomeOutlined />, label: user?.role === "owner" ? "My listings" : "My dashboard" },
-    { key: "/", icon: <SearchOutlined />, label: "Find a place" },
-  ];
+  const items = user?.role === "owner"
+    ? [
+      { key: "/app", icon: <HomeOutlined />, label: t("My listings") },
+      { key: "/app/account", icon: <UserOutlined />, label: t("Account") },
+      { key: "/app/add-room", icon: <PlusCircleOutlined />, label: t("Add room") },
+      { key: "/app/support", icon: <CustomerServiceOutlined />, label: t("Help & support") },
+      { key: "/", icon: <SearchOutlined />, label: t("Find a place") },
+    ]
+    : [
+      { key: "/app", icon: <IdcardOutlined />, label: t("My dashboard") },
+      { key: "/", icon: <SearchOutlined />, label: t("Find a place") },
+    ];
 
   return (
     <Layout className="app-shell !min-h-screen">
@@ -44,17 +64,19 @@ const UserLayout = () => {
           {!collapsed && <span className="app-brand">Where Is My Room</span>}
         </div>
         <Menu
-          selectedKeys={[pathname]}
+          selectedKeys={[items.some((item) => item.key === pathname) ? pathname : "/app"]}
+          aria-label={t("Main navigation")}
           items={items}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
       <Layout>
         <Header className="app-topbar flex items-center justify-between">
-          <Button icon={<MenuOutlined />} aria-label="Toggle navigation" onClick={() => setCollapsed((value) => !value)} />
+          <Button icon={<MenuOutlined />} aria-label={t("Toggle navigation")} onClick={() => setCollapsed((value) => !value)} />
           <div className="flex items-center gap-3">
+            <LanguageSelector />
             <span className="hidden text-sm text-slate-500 sm:block">{user?.fullname}</span>
-            <Button icon={<LoginOutlined />} onClick={logout} loading={loading}>Sign out</Button>
+            <Button icon={<LoginOutlined />} onClick={logout} loading={loading}>{t("Sign out")}</Button>
           </div>
         </Header>
         <Content className="app-content"><Outlet /></Content>

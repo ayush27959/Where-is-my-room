@@ -455,12 +455,13 @@ export const toggleFavorite = async (req, res) => {
 export const getProfile = async (req, res) => {
   try {
     const user = await UserModel.findById(req.user.id)
-      .select("fullname mobile email role status preferences ownerVerificationStatus")
+      .select("fullname mobile email emailVerified role status preferences ownerVerificationStatus ownerIdentityDocumentType ownerIdentityDocumentStatus ownerIdentityDocumentUploadedAt profilePhotoFilename")
       .lean();
     if (!user || !user.status) {
       return res.status(401).json({ message: "Account is unavailable" });
     }
-    return res.json({ ...user, id: user._id });
+    const { profilePhotoFilename, ...profile } = user;
+    return res.json({ ...profile, profilePhotoAvailable: Boolean(profilePhotoFilename), id: user._id });
   } catch (error) {
     console.error("Profile lookup failed:", error);
     return res.status(500).json({ message: "Unable to load profile" });
@@ -490,7 +491,7 @@ export const requestOwnerVerification = async (req, res) => {
 
     return res.json({
       ownerVerificationStatus: user.ownerVerificationStatus,
-      message: "Your request is pending admin review. Do not send Aadhaar or selfie images through this app.",
+      message: "Your request is pending admin review. Submit a government ID separately from the account completion section if requested.",
     });
   } catch (error) {
     console.error("Owner verification request failed:", error);
@@ -591,6 +592,15 @@ export const updateUserRole = async (req, res) => {
       if (activeAdmins <= 1) {
         return res.status(400).json({ message: "The last active administrator cannot be demoted" });
       }
+    }
+    if (user.role === "owner" && role !== "owner") {
+      user.ownerIdentityDocumentType = null;
+      user.ownerIdentityDocumentStatus = "not_submitted";
+      user.ownerIdentityDocumentEncrypted = null;
+      user.ownerIdentityDocumentMimeType = null;
+      user.ownerIdentityDocumentUploadedAt = null;
+      user.ownerIdentityDocumentReviewedAt = null;
+      user.ownerIdentityDocumentReviewedBy = null;
     }
     user.role = role;
     await user.save();

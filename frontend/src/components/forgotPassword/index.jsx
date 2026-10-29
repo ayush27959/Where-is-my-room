@@ -5,10 +5,12 @@ import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import SecondPagelayout from "../../layout/SecondPagelayout";
 import http from "../../utils/http";
+import { useLanguage } from "../../context/LanguageContextCore";
 
 const { Item } = Form;
 
 const ForgotPassword = () => {
+  const { t } = useLanguage();
   const [ForgotForm] = Form.useForm();
   const [rePassword] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -94,38 +96,38 @@ const ForgotPassword = () => {
         <div className="w-full md:w-1/2 flex items-center justify-center p-2 md:p-6 bg-white">
           <Card className="w-full max-w-sm shadow-xl">
             <h2 className="font-bold text-[#BD5EBD] text-2xl text-center mb-6">
-              {token ? "Change Password" : "Forgot Password"}
+              {t(token ? "Change Password" : "Forgot Password")}
             </h2>
 
             {token ? (
               <Form layout="vertical" onFinish={onChangePassword} form={rePassword}>
-                <Item name="password" label="Password" rules={[{ required: true }]}>
-                  <Input.Password prefix={<LockOutlined />} placeholder="Enter your new password" />
+                <Item name="password" label={t("Password")} rules={[{ required: true }]}>
+                  <Input.Password prefix={<LockOutlined />} placeholder={t("Enter your new password")} />
                 </Item>
 
-                <Item name="rePassword" label="Re-enter Password" rules={[{ required: true }]}>
-                  <Input.Password prefix={<LockOutlined />} placeholder="Re-enter your password" />
+                <Item name="rePassword" label={t("Re-enter Password")} rules={[{ required: true }]}>
+                  <Input.Password prefix={<LockOutlined />} placeholder={t("Re-enter your password")} />
                 </Item>
 
                 <Item>
                   <Button type="primary" htmlType="submit" block loading={loading} className="!bg-[#BD5EBD]">
-                    Change Password
+                    {t("Change Password")}
                   </Button>
                 </Item>
               </Form>
             ) : (
               <>
                 <p className="mb-4 text-sm text-slate-600">
-                  Enter the email on your account. We’ll send a password-reset link that expires after 15 minutes.
+                  {t("Enter the email on your account. We’ll send a password-reset link that expires after 15 minutes.")}
                 </p>
                 <Form layout="vertical" onFinish={onFinish} form={ForgotForm}>
-                  <Item name="email" label="Email" rules={[{ required: true, type: "email" }]}>
+                  <Item name="email" label={t("Email")} rules={[{ required: true, type: "email" }]}>
                     <Input prefix={<UserOutlined />} placeholder="you@example.com" />
                   </Item>
 
                   <Item>
                     <Button type="primary" htmlType="submit" block loading={loading} className="!bg-[#BD5EBD]">
-                      Send reset link
+                      {t("Send reset link")}
                     </Button>
                   </Item>
                 </Form>
@@ -134,7 +136,7 @@ const ForgotPassword = () => {
 
             <div className="flex justify-between">
               <Link to="/home" className="text-[#BD5EBD] font-bold underline">
-                Sign in
+                {t("Sign in")}
               </Link>
 
               <Link to="/signup" className="text-[#BD5EBD] font-bold underline">

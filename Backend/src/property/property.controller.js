@@ -189,6 +189,22 @@ export const createProperty = async (req, res) => {
     if (req.user.role !== "owner" && req.user.role !== "admin") {
       return res.status(403).json({ message: "An owner account is required to publish a listing" });
     }
+
+    if (req.user.role === "owner") {
+      const user = await UserModel.findById(req.user.id).select("fullname mobile emailVerified profilePhotoFilename ownerIdentityDocumentStatus");
+      const isProfileComplete = Boolean(user?.fullname?.trim())
+        && Boolean(user?.mobile?.trim())
+        && user?.emailVerified !== false
+        && Boolean(user?.profilePhotoFilename)
+        && ["pending", "approved"].includes(user?.ownerIdentityDocumentStatus);
+
+      if (!isProfileComplete) {
+        return res.status(403).json({
+          message: "Complete your owner profile before publishing a room. Add your name, mobile, live profile photo, and a submitted government ID.",
+        });
+      }
+    }
+
     const baseUrl = getPublicApiBaseUrl(req);
     if (!await validateUploadedPropertyImages(req.body.images || [], req.user.id, baseUrl)) {
       return res.status(400).json({ message: "Upload up to five room photos and pass the AI photo check before publishing" });

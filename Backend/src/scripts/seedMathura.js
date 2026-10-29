@@ -127,7 +127,7 @@ const runSeed = async () => {
     throw new Error("DEMO_OWNER_PASSWORD must contain at least 8 characters.");
   }
 
-  await mongoose.connect(process.env.DB_URL);
+  await mongoose.connect(process.env.DB_URL, { dbName: "where-is-my-room" });
   const demoEmail = (process.env.DEMO_OWNER_EMAIL || "demo-owner@whereismyroom.local").toLowerCase();
   let owner = await UserModel.findOne({ email: demoEmail });
   if (!owner) {
