@@ -52,8 +52,10 @@ const SearchPage = () => {
       });
       const { data } = await http.get(`/api/properties?${params.toString()}`);
       if (currentRequest !== requestId.current) return;
-      setProperties(data.data);
-      setTotal(data.total);
+
+      const nextProperties = Array.isArray(data?.data) ? data.data : [];
+      setProperties(nextProperties);
+      setTotal(Number.isFinite(Number(data?.total)) ? Number(data.total) : nextProperties.length);
     } catch (error) {
       if (currentRequest === requestId.current) {
         if (quiet) {
@@ -312,7 +314,7 @@ const SearchPage = () => {
 
         {loading ? (
           <div className="marketplace-loading"><Spin size="large" /></div>
-        ) : properties.length ? (
+        ) : Array.isArray(properties) && properties.length ? (
           <div className="listing-grid">
             {properties.map((property) => <ListingCard key={property._id} property={property} />)}
           </div>
