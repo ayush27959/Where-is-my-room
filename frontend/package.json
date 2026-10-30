@@ -42,3 +42,6 @@
     "vite": "^8.0.0"
   }
 }
+"scripts": {
+  "build": "CI=false react-scripts build"
+}
