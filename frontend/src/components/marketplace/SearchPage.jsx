@@ -314,9 +314,9 @@ const SearchPage = () => {
 
         {loading ? (
           <div className="marketplace-loading"><Spin size="large" /></div>
-        ) : Array.isArray(properties) && properties.length ? (
+        ) : Array.isArray(properties) && properties.length > 0 ? (
           <div className="listing-grid">
-            {properties.map((property) => <ListingCard key={property._id} property={property} />)}
+            {properties.map((property) => property ? <ListingCard key={property._id} property={property} /> : null)}
           </div>
         ) : (
           <div className="empty-listings">
