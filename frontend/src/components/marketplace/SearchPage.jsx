@@ -3,7 +3,10 @@ import { Button, Input, InputNumber, Select, Spin, message } from "antd";
 import { AimOutlined, EnvironmentOutlined, SearchOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import ListingCard from "./ListingCard";
+import SupportReportForm from "./SupportReportForm";
 import http from "../../utils/http";
+import { LanguageSelector } from "../../context/LanguageContext";
+import { useLanguage } from "../../context/LanguageContextCore";
 
 const readUser = () => {
   try {
@@ -26,6 +29,7 @@ const SearchPage = () => {
   const [detectedLocation, setDetectedLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState("checking");
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const user = readUser();
   const requestId = useRef(0);
   const loadingRequest = useRef(false);
@@ -48,8 +52,10 @@ const SearchPage = () => {
       });
       const { data } = await http.get(`/api/properties?${params.toString()}`);
       if (currentRequest !== requestId.current) return;
-      setProperties(data.data);
-      setTotal(data.total);
+
+      const nextProperties = Array.isArray(data?.data) ? data.data : [];
+      setProperties(nextProperties);
+      setTotal(Number.isFinite(Number(data?.total)) ? Number(data.total) : nextProperties.length);
     } catch (error) {
       if (currentRequest === requestId.current) {
         if (quiet) {
@@ -186,15 +192,16 @@ const SearchPage = () => {
           <span className="app-brand-mark">W</span>
           <span>Where Is My Room</span>
         </Link>
-        <nav className="marketplace-nav" aria-label="Main navigation">
-          <Link to="/">Find a place</Link>
+        <nav className="marketplace-nav" aria-label={t("Main navigation")}>
+          <Link to="/">{t("Find a place")}</Link>
+          <LanguageSelector />
           {user ? (
-            <Button onClick={() => navigate("/app")}>My dashboard</Button>
+            <Button onClick={() => navigate("/app")}>{t("My dashboard")}</Button>
           ) : (
             <>
-              <Link to="/signup">Join as renter</Link>
-              <Link to="/login">Sign in</Link>
-              <Button type="primary" onClick={() => navigate("/signup?role=owner")}>List your place</Button>
+              <Link to="/signup">{t("Join as renter")}</Link>
+              <Link to="/login">{t("Sign in")}</Link>
+              <Button type="primary" onClick={() => navigate("/signup?role=owner")}>{t("List your place")}</Button>
             </>
           )}
         </nav>
@@ -202,58 +209,58 @@ const SearchPage = () => {
 
       <section className="marketplace-hero">
         <div className="marketplace-hero-content">
-          <span className="eyebrow"><EnvironmentOutlined /> A better place to land</span>
-          <h1>Find a place that feels like <em>yours.</em></h1>
-          <p>Explore rooms, PGs, and flats near the places that matter to you.</p>
+          <span className="eyebrow"><EnvironmentOutlined /> {t("A better place to land")}</span>
+          <h1>{t("Find a place that feels like")} <em>{t("yours.")}</em></h1>
+          <p>{t("Explore rooms, PGs, and flats near the places that matter to you.")}</p>
           <form className="property-search" onSubmit={submitSearch}>
             <label className="search-field search-location">
-              <span>City or locality</span>
+              <span>{t("City or locality")}</span>
               <Input
                 value={filters.q}
                 onChange={(event) => handleFilter("q", event.target.value)}
-                placeholder="Try Mathura, Vrindavan..."
+                placeholder={t("Try Mathura, Vrindavan...")}
                 prefix={<SearchOutlined />}
                 allowClear
               />
             </label>
             <label className="search-field">
-              <span>PIN code</span>
+              <span>{t("PIN code")}</span>
               <Input
                 value={filters.postalCode}
                 onChange={(event) => handleFilter("postalCode", event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="6-digit PIN"
+                placeholder={t("6-digit PIN")}
                 inputMode="numeric"
                 maxLength={6}
               />
             </label>
             <label className="search-field">
-              <span>Looking for</span>
+              <span>{t("Looking for")}</span>
               <Select
                 value={filters.type}
                 onChange={(value) => handleFilter("type", value)}
-                placeholder="Any type"
+                placeholder={t("Any type")}
                 allowClear
                 options={[
                   { label: "PG", value: "PG" },
-                  { label: "Private room", value: "Room" },
-                  { label: "Flat", value: "Flat" },
+                  { label: t("Private room"), value: "Room" },
+                  { label: t("Flat"), value: "Flat" },
                 ]}
               />
             </label>
             <label className="search-field">
-              <span>Max. monthly rent</span>
+              <span>{t("Max. monthly rent")}</span>
               <InputNumber
                 value={filters.maxRent}
                 onChange={(value) => handleFilter("maxRent", value)}
                 min={0}
                 step={1000}
-                placeholder="Any budget"
+                placeholder={t("Any budget")}
                 formatter={(value) => value ? `₹ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""}
                 parser={(value) => (value || "").replace(/[₹,\s]/g, "")}
               />
             </label>
             <Button type="primary" htmlType="submit" icon={<SearchOutlined />} loading={loading}>
-              Search places
+              {t("Search places")}
             </Button>
             <Button
               className="nearby-search-button"
@@ -265,23 +272,23 @@ const SearchPage = () => {
                 searchNearMe();
               }}
             >
-              Find near me
+              {t("Find near me")}
             </Button>
           </form>
           {locationStatus !== "idle" && (
             <div className={`location-status location-status-${locationStatus}`} role="status" aria-live="polite">
               <EnvironmentOutlined />
-              {locationStatus === "checking" && "Finding your location… you can deny permission and search by city instead."}
+              {locationStatus === "checking" && t("Finding your location… you can deny permission and search by city instead.")}
               {locationStatus === "located" && detectedLocation &&
-                `Your approximate location: ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}° · searching within 10 km.`}
+                `${t("Your approximate location:")} ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}° · ${t("searching within 10 km.")}`}
               {locationStatus === "available" && detectedLocation &&
-                `Location found near ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}°. Tap “Find near me” to search around you.`}
-              {locationStatus === "denied" && "Location permission is off. Allow it in your browser or search by city or PIN code."}
-              {locationStatus === "unavailable" && "We couldn’t get your location. Search by city or PIN code, or try “Find near me” again."}
+                `${t("Location found near")} ${detectedLocation.latitude.toFixed(2)}°, ${detectedLocation.longitude.toFixed(2)}°. ${t("Tap “Find near me” to search around you.")}`}
+              {locationStatus === "denied" && t("Location permission is off. Allow it in your browser or search by city or PIN code.")}
+              {locationStatus === "unavailable" && t("We couldn’t get your location. Search by city or PIN code, or try “Find near me” again.")}
             </div>
           )}
           <div className="hero-quick-searches">
-            <span>Popular nearby:</span>
+            <span>{t("Popular nearby:")}</span>
             {["Mathura", "Vrindavan", "Govardhan"].map((city) => (
               <Button
                 key={city}
@@ -298,27 +305,27 @@ const SearchPage = () => {
       <main className="marketplace-results">
         <div className="results-heading">
           <div>
-            <span className="eyebrow">Your next chapter starts here</span>
-            <h2>Places to call home</h2>
-            <p>{total} available {total === 1 ? "listing" : "listings"}</p>
+            <span className="eyebrow">{t("Your next chapter starts here")}</span>
+            <h2>{t("Places to call home")}</h2>
+            <p>{total} {t(total === 1 ? "listing" : "listings")} {t("available")}</p>
           </div>
-          <Link to="/signup?role=owner" className="owner-cta">Have a place to list? <strong>Post it free →</strong></Link>
+          <Link to="/signup?role=owner" className="owner-cta">{t("Have a place to list?")} <strong>{t("Post it free →")}</strong></Link>
         </div>
 
         {loading ? (
           <div className="marketplace-loading"><Spin size="large" /></div>
-        ) : properties.length ? (
+        ) : Array.isArray(properties) && properties.length > 0 ? (
           <div className="listing-grid">
-            {properties.map((property) => <ListingCard key={property._id} property={property} />)}
+            {properties.map((property) => property ? <ListingCard key={property._id} property={property} /> : null)}
           </div>
         ) : (
           <div className="empty-listings">
             <img src="/room-placeholder.svg" alt="" />
-            <h3>{locationStatus === "located" ? "No nearby places found yet" : "No places match those filters yet"}</h3>
+            <h3>{t(locationStatus === "located" ? "No nearby places found yet" : "No places match those filters yet")}</h3>
             <p>
               {locationStatus === "located"
-                ? "Nearby search needs listings with GPS locations. Try a city or PIN code, or ask an owner to add a location to their listing."
-                : "Try another city or clear a filter to see more available rooms and flats."}
+                ? t("Nearby search needs listings with GPS locations. Try a city or PIN code, or ask an owner to add a location to their listing.")
+                : t("Try another city or clear a filter to see more available rooms and flats.")}
             </p>
             <Button onClick={() => {
               const cleared = { q: "", type: undefined, maxRent: undefined, postalCode: "" };
@@ -328,13 +335,17 @@ const SearchPage = () => {
               setFilters(cleared);
               loadProperties(cleared);
             }}>
-              Clear filters
+              {t("Clear filters")}
             </Button>
           </div>
         )}
       </main>
 
-      <footer className="marketplace-footer">Where Is My Room · Find your next place with confidence.</footer>
+      <section className="marketplace-results" aria-labelledby="help-support-heading">
+        <SupportReportForm />
+      </section>
+
+      <footer className="marketplace-footer">Where Is My Room · {t("your next place with confidence.")}</footer>
     </div>
   );
 };

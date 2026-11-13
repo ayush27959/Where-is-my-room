@@ -1,9 +1,12 @@
 import { Layout, Button } from "antd";
 import { Link } from "react-router-dom";
+import { LanguageSelector } from "../context/LanguageContext";
+import { useLanguage } from "../context/LanguageContextCore";
 
 const { Header, Footer, Content } = Layout;
 
 const SecondPagelayout   = ({ children }) => {
+  const { t } = useLanguage();
   return (
     <Layout className="min-h-screen">
            <Header className="landing-header shadow-sm px-6 md:px-12 flex items-center justify-between sticky top-0 z-50">
@@ -15,14 +18,14 @@ const SecondPagelayout   = ({ children }) => {
             </span>
           </Link>
         </div>
-<Link to='/'>
-        <Button
-          type="primary"
-          className="!rounded-xl !px-5 !font-semibold"
-          >
-        Back to home
-        </Button>
+        <div className="flex items-center gap-3">
+          <LanguageSelector />
+          <Link to="/">
+            <Button type="primary" className="!rounded-xl !px-5 !font-semibold">
+              {t("Back to home")}
+            </Button>
           </Link>
+        </div>
       </Header>
 
       <Content
@@ -36,7 +39,7 @@ const SecondPagelayout   = ({ children }) => {
       </Content>
 
       <Footer className="!border-t !border-slate-200 !bg-white !px-6 !py-6 text-center !text-sm !text-slate-500">
-        Where Is My Room · Find your next place with confidence.
+        Where Is My Room · {t("Find your next place with confidence.")}
       </Footer>
     </Layout>
   );

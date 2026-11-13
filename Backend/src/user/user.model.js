@@ -34,6 +34,45 @@ const userschema = new Schema({
     select: false,
     default: null,
   },
+  profilePhotoFilename: {
+    type: String,
+    select: false,
+    default: null,
+  },
+  ownerIdentityDocumentType: {
+    type: String,
+    enum: ["pan", "aadhaar", "voter_id", null],
+    default: null,
+  },
+  ownerIdentityDocumentStatus: {
+    type: String,
+    enum: ["not_submitted", "pending", "approved", "rejected"],
+    default: "not_submitted",
+  },
+  ownerIdentityDocumentEncrypted: {
+    type: Buffer,
+    select: false,
+    default: null,
+  },
+  ownerIdentityDocumentMimeType: {
+    type: String,
+    select: false,
+    default: null,
+  },
+  ownerIdentityDocumentUploadedAt: {
+    type: Date,
+    default: null,
+  },
+  ownerIdentityDocumentReviewedAt: {
+    type: Date,
+    default: null,
+  },
+  ownerIdentityDocumentReviewedBy: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    select: false,
+    default: null,
+  },
   password: {
     type: String,
     required: true,

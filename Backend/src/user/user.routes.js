@@ -5,6 +5,15 @@ import { createUser ,loginUser, resendEmailVerification, verifyEmailAddress,
     } from './user.controller.js';
 
 import { AdminUserGuard, verifyTokenGuard,AdminGuard  } from '../middleware/guard.js';  
+import {
+    receiveOwnerIdentityDocument,
+    submitOwnerIdentityDocument,
+} from "../identity/owner-id-document.controller.js";
+import {
+    getLiveProfilePhoto,
+    receiveProfilePhoto,
+    saveLiveProfilePhoto,
+} from "./profile-photo.controller.js";
 // import ForgotPassword from '../../../frontend/src/components/forgotPassword/index.jsx';
 const userRouter = Router();
 // @Post //api//user/signup
@@ -12,6 +21,9 @@ userRouter.post("/signup", createUser);
 userRouter.post("/login", loginUser);
 userRouter.post("/verification/resend", resendEmailVerification);
 userRouter.post("/verification/confirm", verifyEmailAddress);
+userRouter.post("/identity-document", AdminUserGuard, receiveOwnerIdentityDocument, submitOwnerIdentityDocument);
+userRouter.post("/profile/photo", AdminUserGuard, receiveProfilePhoto, saveLiveProfilePhoto);
+userRouter.get("/profile/photo", AdminUserGuard, getLiveProfilePhoto);
 // @get /api/user/logout
 userRouter.get("/logout", logout);
 // route for send user data to user 

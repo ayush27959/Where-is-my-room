@@ -8,6 +8,7 @@ import {
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import http from "../../utils/http";
+import { useLanguage } from "../../context/LanguageContextCore";
 
 const welcome = {
   role: "assistant",
@@ -20,6 +21,7 @@ const SmartAssistant = () => {
   const [messages, setMessages] = useState([welcome]);
   const [loading, setLoading] = useState(false);
   const endOfMessages = useRef(null);
+  const { t, language } = useLanguage();
 
   useEffect(() => {
     endOfMessages.current?.scrollIntoView({ behavior: "smooth" });
@@ -51,16 +53,16 @@ const SmartAssistant = () => {
   return (
     <div className="smart-assistant">
       {open && (
-        <section className="assistant-panel" aria-label="Room-finding assistant">
+        <section className="assistant-panel" aria-label={t("Room-finding assistant")}>
           <header className="assistant-header">
             <div className="assistant-avatar"><RobotOutlined /></div>
             <div>
-              <strong>Room-finding assistant</strong>
-              <span>Free · checks available listings</span>
+              <strong>{t("Room-finding assistant")}</strong>
+              <span>{t("Free · checks available listings")}</span>
             </div>
             <Button
               type="text"
-              aria-label="Close assistant"
+              aria-label={t("Close assistant")}
               icon={<CloseOutlined />}
               onClick={() => setOpen(false)}
             />
@@ -68,7 +70,7 @@ const SmartAssistant = () => {
           <div className="assistant-messages" aria-live="polite">
             {messages.map((item, index) => (
               <div key={`${item.role}-${index}`} className={`assistant-message assistant-message-${item.role}`}>
-                <p>{item.text}</p>
+                <p>{item.text === welcome.text ? t(welcome.text) : item.text}</p>
                 {item.properties?.map((property) => (
                   <Link
                     key={property._id}
@@ -79,7 +81,7 @@ const SmartAssistant = () => {
                     <span>
                       <strong>{property.title}</strong>
                       <small>
-                        {property.isDemo ? "Sample listing · " : ""}
+                        {property.isDemo ? `${t("Sample listing")} · ` : ""}
                         {property.locality}, {property.city} · ₹{Number(property.monthlyRent).toLocaleString("en-IN")}/mo
                       </small>
                     </span>
@@ -92,7 +94,9 @@ const SmartAssistant = () => {
             <div ref={endOfMessages} />
           </div>
           <div className="assistant-suggestions">
-            {["Room in Mathura under ₹8,000", "PG in Vrindavan"].map((suggestion) => (
+            {(language === "hi"
+              ? ["मथुरा में ₹8,000 से कम का कमरा", "वृंदावन में पीजी"]
+              : ["Room in Mathura under ₹8,000", "PG in Vrindavan"]).map((suggestion) => (
               <button key={suggestion} type="button" onClick={() => sendMessage(suggestion)} disabled={loading}>
                 {suggestion}
               </button>
@@ -108,20 +112,20 @@ const SmartAssistant = () => {
             <Input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="City, PIN, type, budget..."
+              placeholder={t("City, PIN, type, budget...")}
               maxLength={500}
-              aria-label="Ask about available rooms"
+              aria-label={t("Ask about available rooms")}
               disabled={loading}
             />
             <Button
               type="primary"
               htmlType="submit"
-              aria-label="Send message"
+              aria-label={t("Send message")}
               icon={<SendOutlined />}
               disabled={!draft.trim() || loading}
             />
           </form>
-          <p className="assistant-disclaimer">Matches are based on current listings. Always verify details with the owner.</p>
+          <p className="assistant-disclaimer">{t("Matches are based on current listings. Always verify details with the owner.")}</p>
         </section>
       )}
       <Button
@@ -129,7 +133,7 @@ const SmartAssistant = () => {
         shape="circle"
         size="large"
         className="assistant-launcher"
-        aria-label={open ? "Close room-finding assistant" : "Open room-finding assistant"}
+        aria-label={t(open ? "Close room-finding assistant" : "Open room-finding assistant")}
         icon={open ? <CloseOutlined /> : <RobotOutlined />}
         onClick={() => setOpen((current) => !current)}
       />

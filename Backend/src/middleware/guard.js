@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import UserModel from "../user/user.model.js";
 
 export const verifyTokenGuard = (req, res, next) => {
   try {
@@ -90,8 +91,10 @@ export const AdminGuard = async (req, res, next) => {
     const payload = await jwt.verify(token, process.env.AUTH_SECRETE);
 
     if (payload.role !== "admin") return invalid(res);
+    const user = await UserModel.findById(payload.id).select("role status");
+    if (!user || !user.status || user.role !== "admin") return invalid(res);
 
-    req.user = payload;
+    req.user = { ...payload, role: user.role };
     next();
   } catch (error) {
     return invalid(res);

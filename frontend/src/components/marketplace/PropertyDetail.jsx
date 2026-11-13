@@ -12,6 +12,8 @@ import {
 } from "@ant-design/icons";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import http from "../../utils/http";
+import { LanguageSelector } from "../../context/LanguageContext";
+import { useLanguage } from "../../context/LanguageContextCore";
 
 const readUser = () => {
   try {
@@ -71,6 +73,7 @@ const PropertyDetail = () => {
   const [visitForm] = Form.useForm();
   const [reviewForm] = Form.useForm();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const user = readUser();
   const requesterName = user?.fullname || "A renter";
   const isAuthenticated = Boolean(user?.id);
@@ -312,8 +315,8 @@ const PropertyDetail = () => {
   if (!property) {
     return (
       <main className="property-detail-page">
-        <Alert type="warning" message="This place is no longer available" showIcon />
-        <Link to="/">Back to search</Link>
+        <Alert type="warning" message={t("This place is no longer available")} showIcon />
+        <Link to="/">{t("Back to search")}</Link>
       </main>
     );
   }
@@ -332,7 +335,10 @@ const PropertyDetail = () => {
     <div className="marketplace">
       <header className="marketplace-header">
         <Link to="/" className="marketplace-brand"><span className="app-brand-mark">W</span><span>Where Is My Room</span></Link>
-        <Link to="/"><Button icon={<ArrowLeftOutlined />}>Back to search</Button></Link>
+        <div className="flex items-center gap-2">
+          <LanguageSelector />
+          <Link to="/"><Button icon={<ArrowLeftOutlined />}>{t("Back to search")}</Button></Link>
+        </div>
       </header>
       <main className="property-detail-page">
         <div className="property-detail-main">
@@ -345,11 +351,11 @@ const PropertyDetail = () => {
           <div className="property-detail-heading">
             <div>
               <div className="mb-3 flex flex-wrap gap-2">
-                <Tag color="cyan">{property.propertyType}</Tag>
+                <Tag color="cyan">{t(property.propertyType)}</Tag>
               </div>
               <h1>{property.title}</h1>
               <a href={mapUrl} target="_blank" rel="noreferrer" className="property-address">
-                <EnvironmentOutlined /> {property.locality}, {property.city} · View on map
+                <EnvironmentOutlined /> {property.locality}, {property.city} · {t("View on map")}
               </a>
               <div className="mt-3">
                 <Button
@@ -358,39 +364,39 @@ const PropertyDetail = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Get directions
+                  {t("Get directions")}
                 </Button>
                 <p className="mt-2 text-xs text-gray-500">
-                  Google Maps opens with this place as your destination. Choose your starting point there if asked.
+                  {t("Google Maps opens with this place as your destination. Choose your starting point there if asked.")}
                 </p>
               </div>
             </div>
             <div className="property-rent">
               <strong>₹ {Number(property.monthlyRent).toLocaleString("en-IN")}</strong>
-              <span>per month</span>
+              <span>{t("per month")}</span>
             </div>
           </div>
 
-          <Card title="About this place">
+          <Card title={t("About this place")}>
             <p className="property-description">{property.description}</p>
             <Descriptions column={{ xs: 1, sm: 2 }} className="mt-5">
-              <Descriptions.Item label="Property type">{property.propertyType}</Descriptions.Item>
-              <Descriptions.Item label="Furnishing">{property.furnishing}</Descriptions.Item>
-              <Descriptions.Item label="Bedrooms">{property.bedrooms}</Descriptions.Item>
-              <Descriptions.Item label="Security deposit">₹ {Number(property.securityDeposit || 0).toLocaleString("en-IN")}</Descriptions.Item>
-              {property.availableFrom && <Descriptions.Item label="Available from">{new Date(property.availableFrom).toLocaleDateString()}</Descriptions.Item>}
-              {property.address && <Descriptions.Item label="Address">{property.address}</Descriptions.Item>}
+              <Descriptions.Item label={t("Property type")}>{t(property.propertyType)}</Descriptions.Item>
+              <Descriptions.Item label={t("Furnishing")}>{t(property.furnishing)}</Descriptions.Item>
+              <Descriptions.Item label={t("Bedrooms")}>{property.bedrooms}</Descriptions.Item>
+              <Descriptions.Item label={t("Security deposit")}>₹ {Number(property.securityDeposit || 0).toLocaleString("en-IN")}</Descriptions.Item>
+              {property.availableFrom && <Descriptions.Item label={t("Available from")}>{new Date(property.availableFrom).toLocaleDateString()}</Descriptions.Item>}
+              {property.address && <Descriptions.Item label={t("Address")}>{property.address}</Descriptions.Item>}
             </Descriptions>
             {property.amenities?.length > 0 && (
               <div className="mt-6">
-                <h3 className="mb-3 font-semibold">What this place offers</h3>
+                <h3 className="mb-3 font-semibold">{t("What this place offers")}</h3>
                 <div className="flex flex-wrap gap-2">{property.amenities.map((item) => <Tag key={item}>{item}</Tag>)}</div>
               </div>
             )}
           </Card>
 
           <Card
-            title={`Reviews (${reviewSummary.total})`}
+            title={<>{t("Reviews")} ({reviewSummary.total})</>}
             extra={reviewSummary.total > 0 ? (
               <span className="flex items-center gap-2">
                 <Rate disabled value={reviewSummary.average} allowHalf />
@@ -401,25 +407,25 @@ const PropertyDetail = () => {
             {reviews.length ? reviews.map((review) => (
               <div key={review._id} className="property-review">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong>{review.reviewerId?.fullname || "Renter"}</strong>
+                  <strong>{review.reviewerId?.fullname || t("Renter")}</strong>
                   <div className="flex items-center gap-2">
                     <Rate disabled value={review.rating} />
-                    {review.verifiedStay && <Tag color="success">Verified enquiry</Tag>}
+                    {review.verifiedStay && <Tag color="success">{t("Verified enquiry")}</Tag>}
                   </div>
                 </div>
                 <p>{review.comment}</p>
               </div>
-            )) : <p className="mb-0 text-slate-500">No reviews yet.</p>}
+            )) : <p className="mb-0 text-slate-500">{t("No reviews yet.")}</p>}
             {user?.role === "tenant" || user?.role === "user" ? (
               <Form form={reviewForm} layout="vertical" onFinish={sendReview} className="mt-6 border-t border-slate-100 pt-5">
-                <h3 className="font-semibold">Stayed here? Share a review</h3>
-                <Form.Item name="rating" label="Your rating" rules={[{ required: true }]}>
+                <h3 className="font-semibold">{t("Stayed here? Share a review")}</h3>
+                <Form.Item name="rating" label={t("Your rating")} rules={[{ required: true }]}>
                   <Rate />
                 </Form.Item>
-                <Form.Item name="comment" label="Your experience" rules={[{ required: true, max: 1000 }]}>
-                  <Input.TextArea rows={3} maxLength={1000} showCount placeholder="What should future renters know?" />
+                <Form.Item name="comment" label={t("Your experience")} rules={[{ required: true, max: 1000 }]}>
+                  <Input.TextArea rows={3} maxLength={1000} showCount placeholder={t("What should future renters know?")} />
                 </Form.Item>
-                <Button type="primary" htmlType="submit" loading={reviewLoading}>Submit review</Button>
+                <Button type="primary" htmlType="submit" loading={reviewLoading}>{t("Submit review")}</Button>
               </Form>
             ) : null}
           </Card>
@@ -427,25 +433,25 @@ const PropertyDetail = () => {
 
         <aside className="property-contact">
           <Card>
-            <span className="text-sm text-slate-500">Monthly rent</span>
+            <span className="text-sm text-slate-500">{t("Monthly rent")}</span>
             <div className="mb-5 mt-1 text-3xl font-bold text-slate-900">₹ {Number(property.monthlyRent).toLocaleString("en-IN")}</div>
             {property.contactPhone && (
               <a className="mb-4 block text-sm font-semibold" href={`tel:${property.contactPhone}`}>
-                Call owner: {property.contactPhone}
+                {t("Call owner")}: {property.contactPhone}
               </a>
             )}
-            <h2 className="text-lg font-bold">Interested in this place?</h2>
-            <p className="text-sm leading-6 text-slate-500">Send a note to the owner to ask a question or arrange a visit.</p>
+            <h2 className="text-lg font-bold">{t("Interested in this place?")}</h2>
+            <p className="text-sm leading-6 text-slate-500">{t("Send a note to the owner to ask a question or arrange a visit.")}</p>
             {inquirySent && (
               <Alert
                 className="mb-4"
                 type="success"
                 showIcon
-                message="Enquiry delivered"
+                message={t("Enquiry delivered")}
                 description={(
                   <span>
-                    Your message is in the owner’s dashboard. Track replies in{" "}
-                    <Link to="/app">your dashboard</Link>.
+                    {t("Your message is in the owner’s dashboard. Track replies in")}{" "}
+                    <Link to="/app">{t("your dashboard")}</Link>.
                     {inquiryWhatsAppUrl && (
                       <div className="mt-3">
                         <Button
@@ -455,9 +461,9 @@ const PropertyDetail = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Open WhatsApp
+                          {t("Open WhatsApp")}
                         </Button>
-                        <p className="mb-0 mt-2 text-xs">Review the draft in WhatsApp and press Send. The app cannot send it for you.</p>
+                        <p className="mb-0 mt-2 text-xs">{t("Review the draft in WhatsApp and press Send. The app cannot send it for you.")}</p>
                       </div>
                     )}
                   </span>
@@ -493,22 +499,21 @@ const PropertyDetail = () => {
             )}
             {user ? (
               <Form form={form} layout="vertical" onFinish={sendInquiry} initialValues={{ shareLocation: false }}>
-                <Form.Item name="message" rules={[{ required: true, message: "Write a short message to the owner" }]}>
-                  <Input.TextArea rows={4} maxLength={1200} showCount placeholder="Hi, is this place still available? I would like to arrange a visit." />
+                <Form.Item name="message" rules={[{ required: true, message: t("Write a short message to the owner") }]}>
+                  <Input.TextArea rows={4} maxLength={1200} showCount placeholder={t("Hi, is this place still available? I would like to arrange a visit.")} />
                 </Form.Item>
                 <Form.Item name="shareLocation" valuePropName="checked">
-                  <Checkbox>Include my one-time approximate GPS pin in WhatsApp (optional)</Checkbox>
+                  <Checkbox>{t("Include my one-time approximate GPS pin in WhatsApp (optional)")}</Checkbox>
                 </Form.Item>
                 <p className="mb-3 text-xs leading-5 text-slate-500">
-                  Your enquiry is saved to the owner’s app inbox. WhatsApp opens a draft for you to review and send;
-                  a phone number cannot reveal or track someone’s location.
+                  {t("Your enquiry is saved to the owner’s app inbox. WhatsApp opens a draft for you to review and send; a phone number cannot reveal or track someone’s location.")}
                 </p>
                 <Button type="primary" htmlType="submit" loading={submitting} block>
-                  Send enquiry in app + WhatsApp
+                  {t("Send enquiry in app + WhatsApp")}
                 </Button>
               </Form>
             ) : (
-              <Link to="/login"><Button type="primary" block>Sign in to contact owner</Button></Link>
+              <Link to="/login"><Button type="primary" block>{t("Sign in to contact owner")}</Button></Link>
             )}
             {["tenant", "user"].includes(user?.role) && (
               <Button
@@ -518,7 +523,7 @@ const PropertyDetail = () => {
                 disabled={bookingSent}
                 onClick={() => setBookingOpen(true)}
               >
-                {bookingSent ? "Booking request sent" : "Request to book"}
+                {t(bookingSent ? "Booking request sent" : "Request to book")}
               </Button>
             )}
             {["tenant", "user"].includes(user?.role) && (
@@ -528,20 +533,20 @@ const PropertyDetail = () => {
                 disabled={visitSent}
                 onClick={() => setVisitOpen(true)}
               >
-                {visitSent ? "Visit request sent" : "Request a room visit"}
+                {t(visitSent ? "Visit request sent" : "Request a room visit")}
               </Button>
             )}
             {!user && (
               <div className="mt-3 flex flex-col gap-2">
-                <Button block onClick={() => navigate("/login")}>Sign in to request booking</Button>
-                <Button block onClick={() => navigate("/login")}>Sign in to request a visit</Button>
+                <Button block onClick={() => navigate("/login")}>{t("Sign in to request booking")}</Button>
+                <Button block onClick={() => navigate("/login")}>{t("Sign in to request a visit")}</Button>
               </div>
             )}
             {user?.role === "owner" && (
-              <Alert className="mt-3" type="info" showIcon message="Owner accounts cannot book listings." />
+              <Alert className="mt-3" type="info" showIcon message={t("Owner accounts cannot book listings.")} />
             )}
             <Button className="mt-3" icon={<HeartOutlined />} loading={saving} block onClick={toggleSaved}>
-              {saved ? "Remove from saved places" : "Save for later"}
+              {t(saved ? "Remove from saved places" : "Save for later")}
             </Button>
           </Card>
         </aside>
@@ -557,39 +562,39 @@ const PropertyDetail = () => {
         {bookingReceipt ? (
           <div className="text-center">
             <CheckCircleFilled className="mb-3 text-5xl text-emerald-500" />
-            <Tag color="gold">DEMO PAYMENT</Tag>
-            <h2 className="mb-1 mt-3 text-2xl font-bold">Payment successful</h2>
-            <p className="text-slate-500">Your booking request is now waiting for the owner.</p>
+            <Tag color="gold">{t("DEMO PAYMENT")}</Tag>
+            <h2 className="mb-1 mt-3 text-2xl font-bold">{t("Payment successful")}</h2>
+            <p className="text-slate-500">{t("Your booking request is now waiting for the owner.")}</p>
             <div className="my-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left">
-              <div className="flex justify-between py-2"><span>Demo token</span><strong>₹500</strong></div>
-              <div className="flex justify-between py-2"><span>Method</span><strong className="capitalize">{bookingReceipt.payment?.method?.replace("_", " ")}</strong></div>
-              <div className="flex justify-between py-2"><span>Request reference</span><strong>…{bookingReceipt._id?.slice(-8)}</strong></div>
-              <div className="flex justify-between py-2"><span>Owner response</span><strong>Pending</strong></div>
+              <div className="flex justify-between py-2"><span>{t("Demo token")}</span><strong>₹500</strong></div>
+              <div className="flex justify-between py-2"><span>{t("Method")}</span><strong className="capitalize">{t(bookingReceipt.payment?.method?.replace("_", " "))}</strong></div>
+              <div className="flex justify-between py-2"><span>{t("Request reference")}</span><strong>…{bookingReceipt._id?.slice(-8)}</strong></div>
+              <div className="flex justify-between py-2"><span>{t("Owner response")}</span><strong>{t("Pending")}</strong></div>
             </div>
             <Alert
               className="mb-4 text-left"
               type="warning"
               showIcon
-              message="Demo only — no real money was charged"
-              description="This is a visual payment simulation, not a payment receipt. Your request is not confirmed until the owner accepts it."
+              message={t("Demo only — no real money was charged")}
+              description={t("This is a visual payment simulation, not a payment receipt. Your request is not confirmed until the owner accepts it.")}
             />
             {bookingWhatsAppUrl && (
               <a className="mb-4 block font-semibold" href={bookingWhatsAppUrl} target="_blank" rel="noreferrer">
-                <WhatsAppOutlined /> Send request details to owner
+                <WhatsAppOutlined /> {t("Send request details to owner")}
               </a>
             )}
-            <Button type="primary" block onClick={() => setBookingOpen(false)}>Done</Button>
+            <Button type="primary" block onClick={() => setBookingOpen(false)}>{t("Done")}</Button>
           </div>
         ) : (
           <>
             <div className="mb-5 rounded-2xl bg-slate-900 p-5 text-white">
               <div className="flex items-center justify-between">
                 <div className="text-lg font-bold">RoomPay</div>
-                <Tag color="gold">DEMO CHECKOUT</Tag>
+                <Tag color="gold">{t("DEMO CHECKOUT")}</Tag>
               </div>
               <p className="mb-1 mt-4 text-sm text-slate-300">{property.title}</p>
               <div className="flex items-end justify-between">
-                <span className="text-sm text-slate-300">Booking token</span>
+                <span className="text-sm text-slate-300">{t("Booking token")}</span>
                 <strong className="text-3xl">₹500</strong>
               </div>
             </div>
@@ -597,8 +602,8 @@ const PropertyDetail = () => {
               className="mb-4"
               type="warning"
               showIcon
-              message="Demo only — no real payment is taken"
-              description="Do not enter card details, UPI IDs, or banking credentials. The owner must still accept your request."
+              message={t("Demo only — no real payment is taken")}
+              description={t("Do not enter card details, UPI IDs, or banking credentials. The owner must still accept your request.")}
             />
             <Form
               form={bookingForm}
@@ -606,31 +611,31 @@ const PropertyDetail = () => {
               onFinish={requestBooking}
               initialValues={{ paymentMethod: "upi", shareLocation: false }}
             >
-              <Form.Item name="paymentMethod" label="Choose a demo payment method" rules={[{ required: true }]}>
+              <Form.Item name="paymentMethod" label={t("Choose a demo payment method")} rules={[{ required: true }]}>
                 <Radio.Group className="flex w-full flex-col gap-2">
-                  <Radio value="upi"><QrcodeOutlined /> UPI (simulated)</Radio>
-                  <Radio value="card"><CreditCardOutlined /> Card (simulated)</Radio>
-                  <Radio value="net_banking"><BankOutlined /> Net banking (simulated)</Radio>
+                  <Radio value="upi"><QrcodeOutlined /> {t("UPI (simulated)")}</Radio>
+                  <Radio value="card"><CreditCardOutlined /> {t("Card (simulated)")}</Radio>
+                  <Radio value="net_banking"><BankOutlined /> {t("Net banking (simulated)")}</Radio>
                 </Radio.Group>
               </Form.Item>
-              <Form.Item name="message" label="Message to owner">
-                <Input.TextArea rows={2} maxLength={1000} showCount placeholder="Tell the owner when you would like to move in." />
+              <Form.Item name="message" label={t("Message to owner")}>
+                <Input.TextArea rows={2} maxLength={1000} showCount placeholder={t("Tell the owner when you would like to move in.")} />
               </Form.Item>
               <Form.Item name="shareLocation" valuePropName="checked">
-                <Checkbox>Include my one-time approximate GPS pin in WhatsApp (optional)</Checkbox>
+                <Checkbox>{t("Include my one-time approximate GPS pin in WhatsApp (optional)")}</Checkbox>
               </Form.Item>
               <Button type="primary" htmlType="submit" block loading={bookingSubmitting}>
-                Simulate success & send booking request
+                {t("Simulate success & send booking request")}
               </Button>
             </Form>
             <p className="mb-0 mt-3 text-center text-xs text-slate-500">
-              No payment provider is connected. This is a test-only visual simulation. WhatsApp opens a draft that you must review and send.
+              {t("No payment provider is connected. This is a test-only visual simulation. WhatsApp opens a draft that you must review and send.")}
             </p>
           </>
         )}
       </Modal>
       <Modal
-        title="Request a room visit"
+        title={t("Request a room visit")}
         open={visitOpen}
         onCancel={() => setVisitOpen(false)}
         footer={null}
@@ -638,7 +643,7 @@ const PropertyDetail = () => {
         width={480}
       >
         <p className="mb-4 text-slate-600">
-          Choose a time that works for you. The owner must confirm it in their dashboard.
+          {t("Choose a time that works for you. The owner must confirm it in their dashboard.")}
         </p>
         <Form
           form={visitForm}
@@ -648,8 +653,8 @@ const PropertyDetail = () => {
         >
           <Form.Item
             name="scheduledAt"
-            label="Preferred date and time"
-            rules={[{ required: true, message: "Choose a date and time for your visit" }]}
+            label={t("Preferred date and time")}
+            rules={[{ required: true, message: t("Choose a date and time for your visit") }]}
           >
             <DatePicker
               className="w-full"
@@ -668,11 +673,11 @@ const PropertyDetail = () => {
               }}
             />
           </Form.Item>
-          <Form.Item name="message" label="Message to owner">
-            <Input.TextArea rows={3} maxLength={500} showCount placeholder="Add any details for the owner (optional)" />
+          <Form.Item name="message" label={t("Message to owner")}>
+            <Input.TextArea rows={3} maxLength={500} showCount placeholder={t("Add any details for the owner (optional)")} />
           </Form.Item>
           <Button type="primary" htmlType="submit" block loading={visitSubmitting}>
-            Send visit request
+            {t("Send visit request")}
           </Button>
         </Form>
       </Modal>

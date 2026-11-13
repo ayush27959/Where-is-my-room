@@ -5,6 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 import SmartAssistant from "./components/marketplace/SmartAssistant";
 import Guard from "./Guard";
 import Loader from "./components/shared/loader";
+import { LanguageProvider } from "./context/LanguageContext";
 
 const SearchPage = lazy(() => import("./components/marketplace/SearchPage"));
 const PropertyDetail = lazy(() => import("./components/marketplace/PropertyDetail"));
@@ -19,9 +20,10 @@ const AdminDashboard = lazy(() => import("./components/marketplace/AdminDashboar
 const PageNotFound = lazy(() => import("./components/PageNotFound"));
 
 const App = () => (
-  <BrowserRouter>
-    <Suspense fallback={<Loader />}>
-      <Routes>
+  <LanguageProvider>
+    <BrowserRouter>
+      <Suspense fallback={<Loader />}>
+        <Routes>
         <Route path="/" element={<SearchPage />} />
         <Route path="/properties/:id" element={<PropertyDetail />} />
         <Route path="/login" element={<Login />} />
@@ -40,6 +42,9 @@ const App = () => (
         >
           <Route index element={<UserDashboard />} />
           <Route path="dashboard" element={<UserDashboard />} />
+          <Route path="account" element={<UserDashboard />} />
+          <Route path="add-room" element={<UserDashboard />} />
+          <Route path="support" element={<UserDashboard />} />
         </Route>
 
         <Route
@@ -54,11 +59,12 @@ const App = () => (
           <Route path="verification" element={<AdminDashboard />} />
         </Route>
         <Route path="*" element={<PageNotFound />} />
-      </Routes>
-      <SmartAssistant />
-    </Suspense>
-    <ToastContainer />
-  </BrowserRouter>
+        </Routes>
+        <SmartAssistant />
+      </Suspense>
+      <ToastContainer />
+    </BrowserRouter>
+  </LanguageProvider>
 );
 
 export default App;
