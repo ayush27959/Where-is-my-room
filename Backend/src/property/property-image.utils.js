@@ -9,11 +9,24 @@ export const propertyImagesDirectory = resolve(
 );
 
 export const getPublicApiBaseUrl = (req) => {
-  const configuredUrl = process.env.PUBLIC_API_URL;
-  if (!configuredUrl && !["localhost", "127.0.0.1", "::1"].includes(req.hostname)) {
+  const configuredUrl = process.env.PUBLIC_API_URL?.trim();
+  const forwardedProto = Array.isArray(req.headers["x-forwarded-proto"])
+    ? req.headers["x-forwarded-proto"][0]
+    : req.headers["x-forwarded-proto"];
+  const forwardedHost = Array.isArray(req.headers["x-forwarded-host"])
+    ? req.headers["x-forwarded-host"][0]
+    : req.headers["x-forwarded-host"];
+  const protocol = (forwardedProto || req.protocol).split(",")[0].trim() || req.protocol;
+  const host = (forwardedHost || req.get("host") || "localhost").split(",")[0].trim();
+  const inferredUrl = `${protocol}://${host}`;
+  const urlToValidate = configuredUrl || inferredUrl;
+
+  const hostname = (req.hostname || "localhost").toLowerCase();
+  if (!configuredUrl && !["localhost", "127.0.0.1", "::1"].includes(hostname)) {
     throw new Error("PUBLIC_API_URL is required outside local development");
   }
-  const parsedUrl = new URL(configuredUrl || `${req.protocol}://${req.get("host")}`);
+
+  const parsedUrl = new URL(urlToValidate);
   if (
     !["http:", "https:"].includes(parsedUrl.protocol) ||
     parsedUrl.pathname !== "/" ||

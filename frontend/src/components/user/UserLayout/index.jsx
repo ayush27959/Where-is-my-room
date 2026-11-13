@@ -55,6 +55,7 @@ const UserLayout = () => {
       { key: "/app", icon: <IdcardOutlined />, label: t("My dashboard") },
       { key: "/", icon: <SearchOutlined />, label: t("Find a place") },
     ];
+  const selectedKey = items.some((item) => item.key === pathname) ? pathname : "/app";
 
   return (
     <Layout className="app-shell !min-h-screen">
@@ -64,15 +65,29 @@ const UserLayout = () => {
           {!collapsed && <span className="app-brand">Where Is My Room</span>}
         </div>
         <Menu
-          selectedKeys={[items.some((item) => item.key === pathname) ? pathname : "/app"]}
+          selectedKeys={[selectedKey]}
           aria-label={t("Main navigation")}
           items={items}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
+      <nav className="app-bottom-nav" aria-label={t("Main navigation")}>
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={selectedKey === item.key ? "app-bottom-nav-item is-selected" : "app-bottom-nav-item"}
+            aria-current={selectedKey === item.key ? "page" : undefined}
+            onClick={() => navigate(item.key)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
       <Layout>
         <Header className="app-topbar flex items-center justify-between">
-          <Button icon={<MenuOutlined />} aria-label={t("Toggle navigation")} onClick={() => setCollapsed((value) => !value)} />
+          <Button className="app-nav-toggle" icon={<MenuOutlined />} aria-label={t("Toggle navigation")} onClick={() => setCollapsed((value) => !value)} />
           <div className="flex items-center gap-3">
             <LanguageSelector />
             <span className="hidden text-sm text-slate-500 sm:block">{user?.fullname}</span>

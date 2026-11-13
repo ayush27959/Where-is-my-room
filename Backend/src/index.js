@@ -25,6 +25,7 @@ dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../.env"
 
 const app = express();
 
+app.set("trust proxy", true);
 app.use(cookieParser());
 
 // ✅ Dynamic CORS Setup: अब यह वेंसल के सभी Preview और Main लिंक्स को ऑटोमैटिकली अलाउ करेगा

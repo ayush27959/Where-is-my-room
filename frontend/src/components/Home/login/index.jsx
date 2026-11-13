@@ -47,7 +47,7 @@ const Login = () => {
   };
 
   return (
-    <section className="auth-shell">
+    <section className="auth-shell auth-login">
       <div className="auth-intro">
         <span className="mb-5 text-sm font-bold uppercase tracking-[0.15em] text-teal-200">
           {t("Welcome back")}
@@ -88,7 +88,7 @@ const Login = () => {
               </Button>
             </Item>
           </Form>
-          <div className="flex flex-wrap justify-between gap-3 text-sm font-semibold">
+          <div className="auth-login-links flex flex-wrap justify-between gap-3 text-sm font-semibold">
             <Link to="/forgot-password">{t("Forgot password?")}</Link>
             <Link to="/signup">{t("Create an account")}</Link>
           </div>

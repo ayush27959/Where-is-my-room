@@ -161,6 +161,10 @@ a {
   color: #fff !important;
 }
 
+.app-bottom-nav {
+  display: none;
+}
+
 .app-content {
   min-width: 0;
   padding: 28px clamp(16px, 3vw, 42px);
@@ -364,6 +368,22 @@ a {
   max-width: 390px;
   border: 0;
   box-shadow: none;
+}
+
+.auth-shell.auth-login {
+  width: 100%;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+}
+
+.auth-login > *,
+.auth-login .auth-form,
+.auth-login .ant-card {
+  min-width: 0;
+}
+
+.auth-login-links a,
+.auth-login .ant-alert-description p {
+  overflow-wrap: anywhere;
 }
 
 .landing-header {
@@ -1287,6 +1307,13 @@ a.support-contact-option:hover {
 }
 
 @media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   .support-contact-options {
     grid-template-columns: 1fr;
   }
@@ -1309,7 +1336,74 @@ a.support-contact-option:hover {
   }
 
   .app-content {
-    padding: 20px 14px;
+    padding: 20px 14px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell,
+  .app-shell > .ant-layout {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-sidebar {
+    display: none !important;
+  }
+
+  .app-nav-toggle {
+    display: none;
+  }
+
+  .app-bottom-nav {
+    position: fixed;
+    z-index: 1000;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: #102a36;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -8px 24px rgba(16, 42, 54, 0.16);
+  }
+
+  .app-bottom-nav-item {
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    color: #c2d2d5;
+    font: inherit;
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .app-bottom-nav-item .anticon {
+    font-size: 18px;
+  }
+
+  .app-bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-bottom-nav-item.is-selected {
+    color: #fff;
+    background: #087f73;
   }
 
   .auth-shell {
@@ -1324,6 +1418,26 @@ a.support-contact-option:hover {
 
   .auth-intro h1 {
     font-size: 32px;
+  }
+
+  .auth-shell.auth-login {
+    min-height: 0;
+  }
+
+  .auth-login .auth-intro {
+    padding: 26px 20px;
+  }
+
+  .auth-login .auth-intro h1 {
+    font-size: clamp(26px, 7vw, 32px);
+  }
+
+  .auth-login .auth-form {
+    padding: 16px;
+  }
+
+  .auth-login .ant-card-body {
+    padding: 20px;
   }
 
   .marketplace-header {
@@ -1392,6 +1506,26 @@ a.support-contact-option:hover {
 
   .property-search {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .auth-shell.auth-login {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-login .auth-intro {
+    padding: 30px clamp(24px, 6vw, 48px);
+  }
+
+  .auth-login .auth-intro h1,
+  .auth-login .auth-intro p {
+    max-width: 600px;
+  }
+
+  .auth-login .auth-form {
+    padding: 24px;
   }
 }
 
