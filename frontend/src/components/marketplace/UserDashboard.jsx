@@ -1073,14 +1073,14 @@ const UserDashboard = () => {
                   type="info"
                   showIcon
                   message={t("Upload real photos of the room")}
-                  description={t("Photos are sent to Sightengine for an AI-generated image estimate before being saved. Detection can make mistakes and cannot guarantee authenticity. Testing is free; production usage may require a paid plan.")}
+                  description={t("Photos are sent to Sightengine for an AI-generated image estimate, then saved with the configured storage provider. Cloudinary storage keeps listing photos available across devices and deployments. Detection can make mistakes and cannot guarantee authenticity.")}
                 />
                 <Checkbox
                   className="mb-3"
                   checked={photoAnalysisConsent}
                   onChange={(event) => setPhotoAnalysisConsent(event.target.checked)}
                 >
-                  {t("I agree to send these room photos to Sightengine for AI-generated image checking.")}
+                  {t("I agree to send these room photos to Sightengine for checking and save them with the configured storage provider.")}
                 </Checkbox>
                 <Upload
                   accept="image/jpeg,image/png,image/webp"

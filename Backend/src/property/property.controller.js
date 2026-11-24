@@ -3,7 +3,10 @@ import PropertyModel from "./property.model.js";
 import InquiryModel from "../inquiry/inquiry.model.js";
 import ReviewModel from "../review/review.model.js";
 import UserModel from "../user/user.model.js";
-import { getPublicApiBaseUrl, validateUploadedPropertyImages } from "./property-image.utils.js";
+import {
+  getPropertyImageValidationBaseUrl,
+  validateUploadedPropertyImages,
+} from "./property-image.utils.js";
 
 const editableFields = [
   "title",
@@ -205,7 +208,7 @@ export const createProperty = async (req, res) => {
       }
     }
 
-    const baseUrl = getPublicApiBaseUrl(req);
+    const baseUrl = getPropertyImageValidationBaseUrl(req);
     if (!await validateUploadedPropertyImages(req.body.images || [], req.user.id, baseUrl)) {
       return res.status(400).json({ message: "Upload up to five room photos and pass the AI photo check before publishing" });
     }
@@ -230,7 +233,7 @@ export const updateProperty = async (req, res) => {
       return res.status(400).json({ message: "Invalid property id" });
     }
     if (req.body.images !== undefined) {
-      const baseUrl = getPublicApiBaseUrl(req);
+      const baseUrl = getPropertyImageValidationBaseUrl(req);
       if (!await validateUploadedPropertyImages(req.body.images, req.user.id, baseUrl)) {
         return res.status(400).json({ message: "Use room photos uploaded and checked from this owner account" });
       }
