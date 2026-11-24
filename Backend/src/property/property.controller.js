@@ -191,10 +191,10 @@ export const createProperty = async (req, res) => {
     }
 
     if (req.user.role === "owner") {
-      const user = await UserModel.findById(req.user.id).select("fullname mobile emailVerified profilePhotoFilename ownerIdentityDocumentStatus");
+      const user = await UserModel.findById(req.user.id).select("fullname mobile phoneVerified emailVerified profilePhotoFilename ownerIdentityDocumentStatus");
       const isProfileComplete = Boolean(user?.fullname?.trim())
         && Boolean(user?.mobile?.trim())
-        && user?.emailVerified !== false
+        && (user?.phoneVerified === true || user?.emailVerified === true)
         && Boolean(user?.profilePhotoFilename)
         && ["pending", "approved"].includes(user?.ownerIdentityDocumentStatus);
 

@@ -1,0 +1,721 @@
+
+/* =========================================
+   WHERE IS MY ROOM — USER DASHBOARD UI
+========================================= */
+
+.user-dashboard {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+  color: #172033;
+}
+
+/* Page heading */
+.user-dashboard .dashboard-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.user-dashboard .user-welcome {
+  padding: 28px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #ecfeff 0%, #f8fafc 55%, #f0fdfa 100%);
+  border: 1px solid #33ff00;
+  box-shadow: 0 8px 35px rgba(15, 23, 42, 0.04);
+}
+
+.user-dashboard .app-page-title h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin: 0 0 8px;
+  color: #0f172a;
+}
+
+.user-dashboard .app-page-title p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.user-dashboard h2 {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+  color: #0f172a;
+}
+
+.user-dashboard h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* General cards */
+.user-dashboard .ant-card {
+  border-radius: 18px;
+  border: 1px solid #e8edf3;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.user-dashboard .ant-card:hover {
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+.user-dashboard .ant-card-body {
+  padding: 22px;
+}
+
+/* Buttons */
+.user-dashboard .ant-btn {
+  min-height: 38px;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.user-dashboard .ant-btn-primary {
+  background: #0f766e;
+  border-color: #0f766e;
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.15);
+}
+
+.user-dashboard .ant-btn-primary:hover {
+  background: #115e59 !important;
+  border-color: #115e59 !important;
+  transform: translateY(-1px);
+}
+
+.user-dashboard .ant-btn-dangerous {
+  border-radius: 10px;
+}
+
+/* Notifications */
+.user-dashboard .notifications-card {
+  margin-bottom: 26px;
+}
+
+.user-dashboard .notifications-card h2 {
+  margin: 0 0 15px;
+  font-size: 19px;
+}
+
+.user-dashboard .notification-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 12px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 14px;
+}
+
+.user-dashboard .notification-unread {
+  background: #f0fdfa;
+  border-left: 3px solid #0d9488;
+}
+
+.user-dashboard .notification-row time {
+  white-space: nowrap;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* Account completion card */
+.user-dashboard .owner-account-card {
+  overflow: hidden;
+  margin-bottom: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+}
+
+.user-dashboard .owner-account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.user-dashboard .owner-account-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #0d9488;
+}
+
+.user-dashboard .owner-account-heading h2 {
+  margin: 0 0 7px;
+  font-size: 26px;
+}
+
+.user-dashboard .owner-account-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.user-dashboard .owner-completion-badge {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 95px;
+}
+
+.user-dashboard .owner-completion-badge strong {
+  color: #0d9488;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.user-dashboard .owner-completion-badge > span:last-child {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.user-dashboard .owner-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #ccfbf1;
+}
+
+.user-dashboard .owner-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.user-dashboard .owner-progress {
+  margin-bottom: 22px;
+}
+
+.user-dashboard .owner-progress .ant-progress-bg {
+  background: linear-gradient(90deg, #0d9488, #14b8a6);
+}
+
+/* Checklist */
+.user-dashboard .owner-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.user-dashboard .owner-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 15px;
+  transition: 0.2s ease;
+}
+
+.user-dashboard .owner-checklist-item:hover {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+}
+
+.user-dashboard .owner-checklist-item.is-complete {
+  background: #f0fdfa;
+  border-color: #ccfbf1;
+}
+
+.user-dashboard .owner-step-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 18px;
+}
+
+.user-dashboard .owner-checklist-item.is-complete .owner-step-icon {
+  background: #ccfbf1;
+  color: #0d9488;
+}
+
+.user-dashboard .owner-step-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.user-dashboard .owner-step-copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.user-dashboard .owner-step-copy small {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.user-dashboard .owner-listing-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-dashboard .owner-notice-dot {
+  width: 9px;
+  height: 9px;
+  background: #f97316;
+  border-radius: 50%;
+}
+
+/* ID verification */
+.user-dashboard .owner-id-panel {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 18px;
+}
+
+.user-dashboard .owner-id-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.user-dashboard .owner-id-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-dashboard .owner-id-title h3 {
+  margin: 0 0 4px;
+}
+
+.user-dashboard .owner-id-title span:last-child {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.user-dashboard .owner-id-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 20px;
+}
+
+.user-dashboard .owner-id-panel .ant-checkbox-wrapper {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Owner review */
+.user-dashboard .owner-review-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 22px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.user-dashboard .owner-review-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 150px;
+}
+
+.user-dashboard .owner-review-row strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.user-dashboard .owner-review-row span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Sections */
+.user-dashboard .dashboard-subsection {
+  margin-bottom: 32px;
+}
+
+.user-dashboard .dashboard-subsection > h2 {
+  margin-bottom: 18px;
+}
+
+.user-dashboard .dashboard-section-heading h2 {
+  margin: 0 0 7px;
+}
+
+.user-dashboard .dashboard-section-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Inbox cards */
+.user-dashboard .inquiry-card {
+  margin-bottom: 14px;
+  background: #fff;
+}
+
+.user-dashboard .inquiry-card h3 {
+  margin: 12px 0 8px;
+  font-size: 17px;
+}
+
+.user-dashboard .inquiry-card p {
+  line-height: 1.7;
+}
+
+.user-dashboard .inquiry-card .ant-tag {
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-weight: 600;
+}
+
+/* Listing grids */
+.user-dashboard .listing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.user-dashboard .owner-listing-card {
+  overflow: hidden;
+  height: 100%;
+}
+
+.user-dashboard .owner-listing-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-dashboard .owner-listing-card .listing-image {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+}
+
+.user-dashboard .owner-listing-card .listing-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.user-dashboard .owner-listing-card .listing-location {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.user-dashboard .owner-listing-card .ant-card-cover img {
+  border-radius: 18px 18px 0 0;
+}
+
+.user-dashboard .owner-listing-card .ant-card-body {
+  flex: 1;
+}
+
+.user-dashboard .owner-listing-card .flex.gap-2 {
+  margin-top: auto;
+}
+
+/* Empty states */
+.user-dashboard .empty-dashboard {
+  padding: 18px;
+  border: 1px dashed #cbd5e1 !important;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+.user-dashboard .empty-dashboard h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.user-dashboard .empty-dashboard p {
+  margin-bottom: 18px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Support */
+.user-dashboard .owner-support-section {
+  margin-bottom: 30px;
+}
+
+/* Forms */
+.user-dashboard .ant-form-item-label > label {
+  color: #334155;
+  font-weight: 600;
+}
+
+.user-dashboard .ant-input,
+.user-dashboard .ant-input-number,
+.user-dashboard .ant-picker,
+.user-dashboard .ant-select-selector {
+  border-radius: 10px !important;
+}
+
+.user-dashboard .ant-input,
+.user-dashboard .ant-picker,
+.user-dashboard .ant-input-number {
+  min-height: 40px;
+}
+
+.user-dashboard .ant-input-number {
+  width: 100%;
+}
+
+.user-dashboard .ant-modal {
+  max-width: calc(100vw - 24px);
+}
+
+.user-dashboard .ant-modal-content {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.user-dashboard .ant-modal-header {
+  padding: 22px 24px;
+}
+
+.user-dashboard .ant-modal-title {
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.user-dashboard .ant-modal-body {
+  padding: 24px;
+}
+
+/* Location helper */
+.user-dashboard .location-help {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Camera */
+.user-dashboard video {
+  border: 1px solid #334155;
+  border-radius: 16px;
+}
+
+/* Responsive tablet */
+@media (max-width: 1024px) {
+  .user-dashboard {
+    padding: 24px 18px 45px;
+  }
+
+  .user-dashboard .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .user-dashboard .owner-checklist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Responsive mobile */
+@media (max-width: 640px) {
+  .user-dashboard {
+    padding: 16px 12px 35px;
+  }
+
+  .user-dashboard .user-welcome {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  .user-dashboard .dashboard-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .user-dashboard .user-welcome {
+    flex-direction: column;
+  }
+
+  .user-dashboard .user-welcome > .ant-btn {
+    width: 100%;
+  }
+
+  .user-dashboard .app-page-title h1 {
+    font-size: 25px;
+  }
+
+  .user-dashboard h2 {
+    font-size: 19px;
+  }
+
+  .user-dashboard .ant-card-body {
+    padding: 17px;
+  }
+
+  .user-dashboard .owner-account-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .user-dashboard .owner-account-heading h2 {
+    font-size: 21px;
+  }
+
+  .user-dashboard .owner-completion-badge {
+    min-width: 70px;
+  }
+
+  .user-dashboard .owner-avatar {
+    width: 52px;
+    height: 52px;
+  }
+
+  .user-dashboard .owner-checklist {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .user-dashboard .owner-checklist-item {
+    padding: 13px;
+  }
+
+  .user-dashboard .owner-id-panel {
+    padding: 15px;
+  }
+
+  .user-dashboard .owner-review-row {
+    padding: 15px;
+  }
+
+  .user-dashboard .listing-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .user-dashboard .owner-listing-card .listing-image {
+    height: 210px;
+  }
+
+  .user-dashboard .inquiry-card .flex.flex-wrap {
+    flex-direction: column;
+  }
+
+  .user-dashboard .inquiry-card .flex.gap-2 {
+    width: 100%;
+  }
+
+  .user-dashboard .inquiry-card .flex.gap-2 .ant-btn {
+    flex: 1;
+  }
+
+  .user-dashboard .notification-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .user-dashboard .ant-modal-body {
+    padding: 16px;
+  }
+
+  .user-dashboard .ant-modal-header {
+    padding: 18px 16px;
+  }
+
+  .user-dashboard .ant-form-item {
+    margin-bottom: 16px;
+  }
+
+  .user-dashboard .owner-listing-card .flex.gap-2 {
+    flex-wrap: wrap;
+  }
+
+  .user-dashboard .owner-listing-card .flex.gap-2 .ant-btn {
+    min-width: 0;
+  }
+}
+
+/* Smaller phones */
+@media (max-width: 380px) {
+  .user-dashboard {
+    padding: 12px 8px 30px;
+  }
+
+  .user-dashboard .owner-account-heading {
+    flex-direction: column;
+  }
+
+  .user-dashboard .owner-completion-badge {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .user-dashboard .owner-step-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .user-dashboard .ant-card-body {
+    padding: 14px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .user-dashboard *,
+  .user-dashboard *::before,
+  .user-dashboard *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

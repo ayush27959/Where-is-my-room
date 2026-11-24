@@ -7,8 +7,9 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 - Public property search with city/locality, type, and rent filters
 - Property detail pages with amenities, furnishing, deposit, availability, and map links
 - Tenant and owner accounts
-- Email verification for new accounts, with resend link and login protection until verified
-- Password reset email with a separate, expiring reset link
+- Signup verification by phone OTP (Firebase) or email OTP
+- Optional email and password sign-in alongside phone OTP; no email-verification step
+- Password-reset email for accounts that use email and password
 - Owner account completion checklist with a consent-based camera-captured profile photo
 - Owner ID submission for PAN, Aadhaar, or Voter ID, with encrypted storage and an admin-only review screen
 - Public Help & Support form for suspected fraud, safety concerns, and crime reports; admins review and manage report status
@@ -32,16 +33,17 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 - Frontend: React, Vite, Tailwind CSS, Ant Design
 - Backend: Node.js, Express
 - Database: MongoDB with Mongoose
-- Authentication: JWT in an HTTP-only cookie and bcrypt password hashing
+- Authentication: Firebase Phone Authentication or email OTP for signup verification, with optional bcrypt-checked email/password sign-in and a JWT in an HTTP-only cookie
 
 ## Run locally
 
-Prerequisites: Node.js 18+ and a MongoDB connection string.
+Prerequisites: Node.js 18+, a MongoDB connection string, and a Firebase project with Phone Authentication enabled.
 
-1. Configure `Backend/.env` with `DB_URL`, `AUTH_SECRETE`, `FORGOT_TOKEN_SECRET`, `DOMAIN`, and email settings. `DB_URL` should point to your Atlas cluster; this app explicitly uses the `where-is-my-room` database so its collections stay separate from the Crypto Tracker and Expense Tracker databases. Email delivery uses Resend when `RESEND_API_KEY` is set; otherwise configure `SENDER_EMAIL` and a Gmail app password as `SENDER_PASSWORD`. Both signup verification and forgot-password links require a working sender. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
-2. Set `frontend/.env` so `VITE_BASE_URL` points to the backend, for example `http://localhost:3030`.
+1. In Firebase Console, enable **Authentication → Phone**, add your local and deployed frontend domains to the authorized domains list, and configure the SMS region policy. Create a Firebase web app and set these values in `frontend/.env`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Firebase phone SMS has quotas and may incur charges depending on region and usage; confirm current Firebase pricing and quotas before deployment. Firebase test phone numbers can be used during development.
+2. Configure `Backend/.env` with `DB_URL` and `AUTH_SECRETE`. Phone OTP also needs `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` from a Firebase service account for the same project. Keep the private key server-side; when stored with escaped newlines, it should contain `\\n`. Never put service-account credentials in frontend variables or source control. Email OTP and password-reset mail need `SENDER_EMAIL` and either `RESEND_API_KEY` or a Gmail app password in `SENDER_PASSWORD`. Password-reset links additionally need `FORGOT_TOKEN_SECRET` and `DOMAIN`. `DB_URL` should point to your Atlas cluster; this app explicitly uses the `where-is-my-room` database so its collections stay separate from the Crypto Tracker and Expense Tracker databases. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
+3. Set `frontend/.env` so `VITE_BASE_URL` points to the backend, for example `http://localhost:3030`.
    - For local development, open both the frontend and API with the same host (`localhost` or `127.0.0.1`) so the browser sends the login cookie correctly. The frontend automatically matches loopback API URLs to the current page host.
-3. Start the backend:
+4. Start the backend:
 
    ```powershell
    cd Backend
@@ -49,7 +51,7 @@ Prerequisites: Node.js 18+ and a MongoDB connection string.
    npm run dev
    ```
 
-4. In another terminal, start the frontend:
+5. In another terminal, start the frontend:
 
    ```powershell
    cd frontend
@@ -59,7 +61,16 @@ Prerequisites: Node.js 18+ and a MongoDB connection string.
 
 Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`).
 
-New accounts must verify the email link before login. The verification link expires after 24 hours and can be resent from signup or the login screen. Forgot-password emails use a separate 15-minute reset link. Existing accounts created before email verification was introduced remain usable.
+During signup, users choose to verify either their phone with Firebase OTP or their email with an emailed OTP. Email addresses are trimmed and stored in lowercase, and duplicate checks ignore case across both signup methods. A phone signup that supplies an email reserves that address too, even if email/password sign-in is not enabled. Email verification requires an email and a password of at least 8 characters; its emailed OTP expires after five minutes. Phone verification allows email and password as optional sign-in details. There is no email verification link. Email/password sign-in and password reset are available for accounts that have a password. Existing email/password accounts can continue signing in with email. Existing accounts are not automatically linked to Firebase; ask support to migrate an existing account before using phone OTP with it or attempting to create another account with its phone number. This applies to administrator accounts too.
+
+For an existing deployment, migrate the email index before deploying the optional-email schema. The old unique index allows only one missing email. In the `where-is-my-room` database, replace it with a sparse unique index:
+
+```javascript
+db.users.dropIndex("email_1")
+db.users.createIndex({ email: 1 }, { unique: true, sparse: true })
+```
+
+An administrator/support operator must manually migrate existing accounts after verifying the phone with Firebase: set that user's `firebaseUid` to the Firebase Authentication UID, `phoneNumber` and `mobile` to the verified E.164 number, and `phoneVerified` to `true`. Do not attach a Firebase UID based only on an unverified phone claim. Existing records keep their role and listings.
 
 ## Room photo uploads
 
@@ -67,11 +78,11 @@ Owners can upload up to five JPEG, PNG, or WebP photos (5 MB each) instead of en
 
 The upload form discloses that photos are sent to Sightengine and requires the owner's consent before upload. Create a Sightengine account and configure `SIGHTENGINE_API_USER` and `SIGHTENGINE_API_SECRET` in `Backend/.env`; never put these credentials in the frontend. Sightengine documents a free tier for testing and personal use, while production usage may require a paid plan. If credentials are not configured or its service is unavailable, uploads fail rather than bypassing the check. Set `PUBLIC_API_URL` to the public backend origin when deployed behind a proxy.
 
-For local testing, accepted images are stored under `Backend/uploads`. This local-disk storage is not suitable for ephemeral/serverless deployments; configure persistent or cloud storage before deploying there.
+For local testing, accepted images are stored under `Backend/uploads`. `PUBLIC_API_URL` should be `http://localhost:3030` only for local development; in deployment, set it to the public backend origin (for example, your Render service URL), never `localhost`. This local-disk storage is not suitable for ephemeral/serverless deployments; configure a persistent disk or cloud storage before deploying there.
 
 ## Owner account completion and ID review
 
-The owner dashboard includes a profile-completion checklist for contact details, verified email, profile photo, and ID submission. Owners can select PAN, Aadhaar, or Voter ID, then take a photo with a mobile camera or choose a JPEG, PNG, or WebP image up to 8 MB. Submission requires consent. The camera-captured profile photo remains a separate feature and is not compared to the ID.
+The owner dashboard includes a profile-completion checklist for contact details, a verified phone or email, profile photo, and ID submission. Owners can select PAN, Aadhaar, or Voter ID, then take a photo with a mobile camera or choose a JPEG, PNG, or WebP image up to 8 MB. Submission requires consent. The camera-captured profile photo remains a separate feature and is not compared to the ID.
 
 The backend validates the image type and encrypts the image with AES-256-GCM before saving it in the owner's MongoDB record. The encryption key must be kept secret and backed up securely; losing or changing it makes stored images unreadable. Only admin-authenticated routes can list submissions, view decrypted images, and mark them reviewed or request a new ID. Owners and renters cannot retrieve submitted ID images. The encrypted image remains with the owner record and is removed when that record is deleted.
 
@@ -106,10 +117,12 @@ To grant administrator access to an account you control, update that account in 
 
 ```javascript
 db.users.updateOne(
-  { email: "admin@example.com" },
+  { phoneNumber: "+919876543210" },
   { $set: { role: "admin", status: true } }
 )
 ```
+
+Only assign the admin role to an account whose phone was verified and whose identity you have confirmed.
 
 ## API overview
 
@@ -124,6 +137,9 @@ db.users.updateOne(
 - `GET /api/properties/mine` — owner listings
 - `PUT` / `DELETE /api/properties/:id` — update or remove an owned listing
 - `GET /api/user/favorites` and `PUT /api/user/favorites/:propertyId` — saved listings
+- `POST /api/user/phone/signup` and `POST /api/user/phone/login` — create an account or sign in with a Firebase-verified phone ID token
+- `POST /api/user/email/signup/request-otp` and `POST /api/user/email/signup` — request and confirm an email signup OTP
+- `POST /api/user/email/login` — optional email/password sign-in for accounts with a password
 - `POST /api/user/verification/request` — request a manual owner-profile review
 - `POST /api/bookings` — send a booking request with a demo-only simulated payment
 - `POST /api/visits` — request a future room visit; owners can confirm or decline from their dashboard

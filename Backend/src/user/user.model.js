@@ -13,26 +13,32 @@ const userschema = new Schema({
     required: true,
     trim: true
   },
+  phoneNumber: {
+    type: String,
+    trim: true,
+    unique: true,
+    sparse: true,
+  },
+  firebaseUid: {
+    type: String,
+    select: false,
+    unique: true,
+    sparse: true,
+  },
+  phoneVerified: {
+    type: Boolean,
+    default: false,
+  },
   email: {
     type: String,
-    required: true,
     trim: true,
     lowercase: true,
-    unique: true
+    unique: true,
+    sparse: true,
   },
   emailVerified: {
     type: Boolean,
     default: true,
-  },
-  emailVerificationTokenHash: {
-    type: String,
-    select: false,
-    default: null,
-  },
-  emailVerificationExpiresAt: {
-    type: Date,
-    select: false,
-    default: null,
   },
   profilePhotoFilename: {
     type: String,
@@ -75,7 +81,6 @@ const userschema = new Schema({
   },
   password: {
     type: String,
-    required: true,
     trim: true,
     minlength: 8
   },
@@ -115,7 +120,7 @@ const userschema = new Schema({
 }, { timestamps: true });
 
 userschema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   const hashedPass = await bcrypt.hash(this.password.toString(), 12);
   this.password = hashedPass;
   next();

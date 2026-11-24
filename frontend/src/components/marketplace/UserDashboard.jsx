@@ -15,9 +15,10 @@ import {
   SearchOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import "./UserDashboard.css";
 import ListingCard from "./ListingCard";
 import SupportReportForm from "./SupportReportForm";
-import http from "../../utils/http";
+import http, { resolveMediaUrl } from "../../utils/http";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContextCore";
 
@@ -577,7 +578,7 @@ const UserDashboard = () => {
 
   const ownerChecklist = [
     { label: "Name and mobile number", complete: Boolean(profile?.fullname?.trim() && profile?.mobile?.trim()) },
-    { label: "Email address", complete: profile?.emailVerified !== false },
+    { label: "Verified contact method", complete: profile?.phoneVerified === true || profile?.emailVerified === true },
     { label: "Live profile photo", complete: Boolean(profile?.profilePhotoAvailable) },
     {
       label: "Government ID submitted",
@@ -974,7 +975,7 @@ const UserDashboard = () => {
                 <Card
                   key={property._id}
                   className="owner-listing-card"
-                  cover={<img src={property.images?.[0] || "/room-placeholder.svg"} alt={property.title} className="listing-image" onError={(event) => { event.currentTarget.src = "/room-placeholder.svg"; }} />}
+                  cover={<img src={resolveMediaUrl(property.images?.[0]) || "/room-placeholder.svg"} alt={property.title} className="listing-image" onError={(event) => { event.currentTarget.src = "/room-placeholder.svg"; }} />}
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <Tag color={property.status === "Available" ? "cyan" : "default"}>{t(property.status)}</Tag>

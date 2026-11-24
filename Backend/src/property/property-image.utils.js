@@ -8,6 +8,8 @@ export const propertyImagesDirectory = resolve(
   "../../uploads",
 );
 
+const isLoopbackHost = (hostname) => ["localhost", "127.0.0.1", "::1"].includes(hostname.toLowerCase());
+
 export const getPublicApiBaseUrl = (req) => {
   const configuredUrl = process.env.PUBLIC_API_URL?.trim();
   const forwardedProto = Array.isArray(req.headers["x-forwarded-proto"])
@@ -27,6 +29,9 @@ export const getPublicApiBaseUrl = (req) => {
   }
 
   const parsedUrl = new URL(urlToValidate);
+  if (configuredUrl && isLoopbackHost(parsedUrl.hostname) && !isLoopbackHost(hostname)) {
+    throw new Error("PUBLIC_API_URL must use the public backend origin outside local development");
+  }
   if (
     !["http:", "https:"].includes(parsedUrl.protocol) ||
     parsedUrl.pathname !== "/" ||
