@@ -4,28 +4,17 @@ import UserModel from "../user/user.model.js";
 export const verifyTokenGuard = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
-
-    if (!authHeader) {
-      return res.status(401).json({ message: "No token provided" });
-    }
-
+    if (!authHeader) return res.status(401).json({ message: "No token provided" });
     const [type, token] = authHeader.split(" ");
-
     if (type !== "Bearer" || !token) {
       return res.status(401).json({ message: "Invalid token format" });
     }
-
-    const payload = jwt.verify(token, process.env.FORGOT_TOKEN_SECRET);
-
-    req.user = payload;
-
-    next(); // 🔥 important
-
-  } catch (error) {
+    req.user = jwt.verify(token, process.env.FORGOT_TOKEN_SECRET);
+    return next();
+  } catch {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 };
-
 
 const invalid = async (res) => {
   res.cookie("authToken", null, {

@@ -11,7 +11,6 @@ const SearchPage = lazy(() => import("./components/marketplace/SearchPage"));
 const PropertyDetail = lazy(() => import("./components/marketplace/PropertyDetail"));
 const Login = lazy(() => import("./components/Home"));
 const Signup = lazy(() => import("./components/Home/Signup"));
-const VerifyEmail = lazy(() => import("./components/Home/VerifyEmail"));
 const ForgotPassword = lazy(() => import("./components/forgotPassword"));
 const UserLayout = lazy(() => import("./components/user/UserLayout"));
 const UserDashboard = lazy(() => import("./components/marketplace/UserDashboard"));
@@ -29,7 +28,6 @@ const App = () => (
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         <Route

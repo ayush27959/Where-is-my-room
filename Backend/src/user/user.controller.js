@@ -1,255 +1,386 @@
 import UserModel from "./user.model.js";
 import PropertyModel from "../property/property.model.js";
 import mongoose from "mongoose";
-
 import bcrypt from "bcrypt";
-
 import jwt from "jsonwebtoken";
-import { createHash, randomBytes } from "node:crypto";
-
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { verifyPhoneIdToken } from "../utils/firebase-admin.js";
 import { sendMail } from "../utils/mail.js";
+import { forgotPasswordTemplate } from "../utils/forgot.template.js";
+import { emailSignupOtpTemplate } from "../utils/email-signup-otp.template.js";
+import EmailSignupOtpModel from "./email-signup-otp.model.js";
 
-
-import { forgotPasswordTemplate } from "../utils/forgot.templete.js";
-import { emailVerificationTemplate } from "../utils/email-verification.template.js";
-
-const emailVerificationLifetimeMs = 24 * 60 * 60 * 1000;
-
-const createEmailVerification = async (user) => {
-  if (!process.env.DOMAIN) {
-    throw new Error("DOMAIN is required to create email verification links");
-  }
-  const frontendUrl = new URL(process.env.DOMAIN);
-  if (!["http:", "https:"].includes(frontendUrl.protocol)) {
-    throw new Error("DOMAIN must use HTTP or HTTPS");
-  }
-  const rawToken = randomBytes(32).toString("hex");
-  user.emailVerificationTokenHash = createHash("sha256").update(rawToken).digest("hex");
-  user.emailVerificationExpiresAt = new Date(Date.now() + emailVerificationLifetimeMs);
-  await user.save();
-
-  const link = new URL("/verify-email", frontendUrl);
-  link.searchParams.set("token", rawToken);
-  await sendMail(
-    user.email,
-    "Verify your Where Is My Room email",
-    emailVerificationTemplate(user.fullname, link.toString()),
-  );
+const createToken = async (user) => {
+  return jwt.sign({
+    id: user._id,
+    fullname: user.fullname,
+    email: user.email,
+    mobile: user.mobile,
+    role: user.role,
+  }, process.env.AUTH_SECRETE, {
+    expiresIn: "1d",
+  });
 };
 
-// 1. Create User
+const setAuthCookie = (res, token) => {
+  res.cookie("authToken", token, {
+    maxAge: 60 * 60 * 24 * 1000,
+    httpOnly: true,
+    secure: process.env.ENVIRONMENT === "DEV" ? false : true,
+    sameSite: process.env.ENVIRONMENT === "DEV" ? "lax" : "none",
+    path: "/",
+    domain: undefined,
+  });
+};
 
-export const createUser = async (req, res) => {
+const findLegacyPhoneAccount = (phoneNumber) => {
+  const digits = phoneNumber.replace(/\D/g, "");
+  const localIndianNumber = phoneNumber.startsWith("+91") && digits.length === 12
+    ? digits.slice(2)
+    : null;
+  const legacyMobile = localIndianNumber
+    ? { mobile: { $regex: `${localIndianNumber.split("").join("\\D*")}$` } }
+    : { mobile: phoneNumber };
+  return UserModel.findOne({ $or: [{ phoneNumber }, legacyMobile] }).select("_id");
+};
 
+const emailAlreadyRegistered = async (email) => {
+  const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return Boolean(await UserModel.exists({
+    email: { $regex: `^${escapedEmail}$`, $options: "i" },
+  }));
+};
+
+const hashEmailOtp = (email, code) => createHmac("sha256", process.env.AUTH_SECRETE)
+  .update(`${email}:${code}`)
+  .digest("hex");
+
+const completeLogin = async (user, res, statusCode = 200) => {
+  const token = await createToken(user);
+  setAuthCookie(res, token);
+  return res.status(statusCode).json({
+    message: "Login Success",
+    role: user.role,
+    user: {
+      id: user._id,
+      fullname: user.fullname,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+    },
+  });
+};
+
+export const signupWithPhone = async (req, res) => {
   try {
+    const body = req.body || {};
+    const { firebaseUid, phoneNumber } = await verifyPhoneIdToken(body.idToken);
+    const fullname = typeof body.fullname === "string" ? body.fullname.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = body.role === "owner" ? "owner" : "tenant";
+    if (!fullname) {
+      return res.status(400).json({ message: "Your name is required" });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "Enter a valid email address" });
+    }
+    if (password && (!email || password.length < 8)) {
+      return res.status(400).json({ message: "Email login requires an email and a password of at least 8 characters" });
+    }
+    if (email && await emailAlreadyRegistered(email)) {
+      return res.status(409).json({
+        code: "EMAIL_IN_USE",
+        message: "This email is already linked to an account. Sign in or use another email.",
+      });
+    }
 
-    const { fullname, mobile, email, password, role } = req.body;
-    if (!fullname || !mobile || !email || !password) {
-      return res.status(400).json({ message: "Name, mobile, email, and password are required" });
+    const uidAccount = await UserModel.findOne({ firebaseUid }).select("_id");
+    if (uidAccount) {
+      return res.status(409).json({ message: "This phone already has an account. Sign in instead." });
+    }
+    const existingAccount = await findLegacyPhoneAccount(phoneNumber);
+    if (existingAccount) {
+      return res.status(409).json({
+        code: "PHONE_MIGRATION_REQUIRED",
+        message: "This phone number is linked to an existing account. Contact support to migrate it before signing in.",
+      });
     }
 
     const user = await UserModel.create({
       fullname,
-      mobile,
-      email: email.toLowerCase().trim(),
-      password,
-      role: role === "owner" ? "owner" : "tenant",
-      status: true,
+      mobile: phoneNumber,
+      phoneNumber,
+      firebaseUid,
+      phoneVerified: true,
+      ...(email ? { email } : {}),
       emailVerified: false,
+      ...(password ? { password } : {}),
+      role,
+      status: true,
     });
-
-    try {
-      await createEmailVerification(user);
-    } catch (mailError) {
-      console.error("Signup verification email could not be sent:", mailError.message);
-      return res.status(502).json({
-        code: "VERIFICATION_EMAIL_FAILED",
-        email: user.email,
-        message: "Your account was created, but the verification email could not be sent. Check the email settings and request a new link.",
+    return completeLogin(user, res, 201);
+  } catch (error) {
+    if (error.status) {
+      if (error.status >= 500) console.error("Firebase phone signup failed:", error.cause || error);
+      return res.status(error.status).json({
+        code: error.code,
+        message: error.code === "FIREBASE_ADMIN_NOT_CONFIGURED"
+          ? "Phone sign-in is not configured on the backend. Set the Firebase Admin credentials in Backend/.env."
+          : error.status >= 500 ? "Phone authentication is temporarily unavailable" : error.message,
       });
     }
-
-    return res.status(201).json({
-      message: "Account created. Check your email to verify your address before signing in.",
-      email: user.email,
-    });
-
-  } catch (error) {
-
+    if (error.code === 11000 && (error.keyPattern?.email || error.keyValue?.email)) {
+      return res.status(409).json({
+        code: "EMAIL_IN_USE",
+        message: "This email is already linked to an account. Sign in or use another email.",
+      });
+    }
     if (error.code === 11000) {
-      return res.status(409).json({ message: "An account with this email already exists" });
+      return res.status(409).json({ message: "An account already uses this phone number or email" });
     }
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: error.message });
     }
-    console.error("User creation failed:", error);
+    console.error("Phone signup failed:", error);
     return res.status(500).json({ message: "Unable to create account" });
-
   }
-
 };
 
-
-
-// Helper: Generate Token
-
-const createToken = async (user) => {
-
-  const payload = {
-
-    id: user._id,
-
-    fullname: user.fullname,
-
-    email: user.email,
-
-    role: user.role,
-
-  };
-
-
-
-  const token = await jwt.sign(payload, process.env.AUTH_SECRETE, {
-
-    expiresIn: "1d",
-
-  });
-
-
-
-  return token;
-
-};
-
-
-
-// 3. Login User
-
-export const loginUser = async (req, res) => {
-
+export const loginWithPhone = async (req, res) => {
   try {
+    const { firebaseUid, phoneNumber } = await verifyPhoneIdToken(req.body?.idToken);
+    const user = await UserModel.findOne({ firebaseUid });
+    if (!user) {
+      return res.status(404).json({
+        message: "No account is registered with this phone. Create an account first, or contact support to migrate an existing account.",
+      });
+    }
+    if (!user.status) return res.status(403).json({ message: "This account is not active" });
+    if (user.phoneNumber !== phoneNumber) {
+      return res.status(403).json({ message: "This phone number no longer matches the account. Contact support." });
+    }
+    return completeLogin(user, res);
+  } catch (error) {
+    if (error.status) {
+      if (error.status >= 500) console.error("Firebase phone login failed:", error.cause || error);
+      return res.status(error.status).json({
+        code: error.code,
+        message: error.code === "FIREBASE_ADMIN_NOT_CONFIGURED"
+          ? "Phone sign-in is not configured on the backend. Set the Firebase Admin credentials in Backend/.env."
+          : error.status >= 500 ? "Phone authentication is temporarily unavailable" : error.message,
+      });
+    }
+    console.error("Phone login failed:", error);
+    return res.status(500).json({ message: "Unable to sign in" });
+  }
+};
 
-    const { email, password } = req.body;
-
-
-
+export const loginWithEmail = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
-    const user = await UserModel.findOne({ email: email.toLowerCase().trim() });
 
+    const user = await UserModel.findOne({ email });
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    if (!user.status) return res.status(403).json({ message: "This account is not active" });
+    return completeLogin(user, res);
+  } catch (error) {
+    console.error("Email login failed:", error);
+    return res.status(500).json({ message: "Unable to sign in" });
+  }
+};
 
+export const requestEmailSignupOtp = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "Enter a valid email address" });
+    }
+    if (!process.env.AUTH_SECRETE) {
+      return res.status(503).json({ message: "Email verification is not configured on the backend" });
+    }
+    if (await emailAlreadyRegistered(email)) {
+      return res.status(409).json({ message: "An account already uses this email. Sign in instead." });
+    }
 
-    if (!user) return res.status(404).json({ message: "user not found" });
+    const existingChallenge = await EmailSignupOtpModel.findOne({ email });
+    if (existingChallenge && Date.now() - existingChallenge.updatedAt.getTime() < 60_000) {
+      return res.status(429).json({ message: "Wait one minute before requesting another email code." });
+    }
 
-    if (!user.status) return res.status(404).json({ message: "You are not active member" });
+    const code = String(randomInt(100000, 1000000));
+    try {
+      await sendMail(
+        email,
+        "Your Where Is My Room verification code",
+        emailSignupOtpTemplate(code),
+      );
+    } catch (error) {
+      console.error("Email signup OTP could not be sent:", error);
+      return res.status(503).json({ message: "Unable to send an email code. Check the email sender configuration." });
+    }
 
+    await EmailSignupOtpModel.findOneAndUpdate(
+      { email },
+      {
+        $set: {
+          codeHash: hashEmailOtp(email, code),
+          attempts: 0,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        },
+        $setOnInsert: { email },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    return res.json({ message: "A verification code has been sent to your email." });
+  } catch (error) {
+    console.error("Email signup OTP request failed:", error);
+    return res.status(500).json({ message: "Unable to request an email verification code" });
+  }
+};
 
+export const signupWithVerifiedEmail = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    const fullname = typeof body.fullname === "string" ? body.fullname.trim() : "";
+    const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = body.role === "owner" ? "owner" : "tenant";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({ message: "Enter a valid email and 6-digit verification code" });
+    }
+    if (!fullname || !mobile || password.length < 8) {
+      return res.status(400).json({ message: "Name, phone number, and an 8-character password are required" });
+    }
+    if (!process.env.AUTH_SECRETE) {
+      return res.status(503).json({ message: "Email verification is not configured on the backend" });
+    }
 
-    const isLoged = await bcrypt.compare(password, user.password);
+    const challenge = await EmailSignupOtpModel.findOne({ email })
+      .select("+codeHash");
+    if (!challenge || challenge.expiresAt <= new Date()) {
+      return res.status(400).json({ message: "This email code is invalid or expired. Request a new code." });
+    }
+    if (challenge.attempts >= 5) {
+      await EmailSignupOtpModel.deleteOne({ _id: challenge._id });
+      return res.status(429).json({ message: "Too many incorrect codes. Request a new email code." });
+    }
 
+    const expectedHash = Buffer.from(hashEmailOtp(email, code), "hex");
+    const storedHash = Buffer.from(challenge.codeHash, "hex");
+    if (expectedHash.length !== storedHash.length || !timingSafeEqual(expectedHash, storedHash)) {
+      challenge.attempts += 1;
+      if (challenge.attempts >= 5) await EmailSignupOtpModel.deleteOne({ _id: challenge._id });
+      else await challenge.save();
+      return res.status(400).json({ message: "The email verification code is incorrect." });
+    }
 
+    if (await emailAlreadyRegistered(email)) {
+      await EmailSignupOtpModel.deleteOne({ _id: challenge._id });
+      return res.status(409).json({ message: "An account already uses this email. Sign in instead." });
+    }
 
-    if (!isLoged)
-
-      return res.status(401).json({ message: "incorrect password" });
-
-    if (user.emailVerified === false) {
-      return res.status(403).json({
-        code: "EMAIL_NOT_VERIFIED",
-        message: "Verify your email address before signing in. You can request a new verification link.",
+    await EmailSignupOtpModel.deleteOne({ _id: challenge._id });
+    const user = await UserModel.create({
+      fullname,
+      mobile,
+      email,
+      emailVerified: true,
+      phoneVerified: false,
+      password,
+      role,
+      status: true,
+    });
+    return completeLogin(user, res, 201);
+  } catch (error) {
+    if (error.code === 11000 && (error.keyPattern?.email || error.keyValue?.email)) {
+      return res.status(409).json({
+        code: "EMAIL_IN_USE",
+        message: "An account already uses this email. Sign in instead.",
       });
     }
-
-
-    const token = await createToken(user);
-
-
-
-    res.cookie("authToken", token, {
-
-      maxAge: 60 * 60 * 24 * 1000,
-
-      httpOnly: true,
-
-      secure: process.env.ENVIRONMENT === "DEV" ? false : true,
-
-      sameSite: process.env.ENVIRONMENT === "DEV" ? "lax" : "none",
-
-      path: "/",
-
-      domain: undefined,
-
-    });
-
-
-
-    res.json({
-      message: "Login Success",
-      role: user.role,
-      user: {
-        id: user._id,
-        fullname: user.fullname,
-        email: user.email,
-        role: user.role,
-      },
-    });
-
-  } catch (error) {
-
-    res.status(500).json({ message: error.message });
-
-  }
-
-};
-
-export const resendEmailVerification = async (req, res) => {
-  try {
-    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
-    if (!email) return res.status(400).json({ message: "Enter the email address used to register" });
-
-    const user = await UserModel.findOne({ email, emailVerified: false });
-    if (!user) {
-      return res.json({ message: "If an unverified account uses that email, a new verification link has been sent." });
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "An account already uses this phone number" });
     }
-
-    try {
-      await createEmailVerification(user);
-    } catch (mailError) {
-      console.error("Email verification resend failed:", mailError.message);
-      return res.status(502).json({ message: "The verification email could not be sent. Please try again later." });
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
     }
-    return res.json({ message: "A new verification link has been sent. Check your inbox and spam folder." });
-  } catch (error) {
-    console.error("Email verification resend failed:", error);
-    return res.status(500).json({ message: "Unable to resend the verification email" });
+    console.error("Email-verified signup failed:", error);
+    return res.status(500).json({ message: "Unable to create account" });
   }
 };
 
-export const verifyEmailAddress = async (req, res) => {
+export const forgotPassword = async (req, res) => {
   try {
-    const { token } = req.body;
-    if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token)) {
-      return res.status(400).json({ message: "This verification link is invalid or expired. Request a new link." });
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    if (!email) return res.status(400).json({ message: "Enter the email address for your account" });
+    const user = await UserModel.findOne({ email });
+    if (!user || !user.password) {
+      return res.json({ message: "If an email-login account uses that address, password reset instructions have been sent." });
     }
-    const tokenHash = createHash("sha256").update(token).digest("hex");
-    const user = await UserModel.findOne({
-      emailVerified: false,
-      emailVerificationTokenHash: tokenHash,
-      emailVerificationExpiresAt: { $gt: new Date() },
-    }).select("+emailVerificationTokenHash +emailVerificationExpiresAt");
+    if (!process.env.DOMAIN) {
+      console.error("Password reset email cannot be generated: DOMAIN is not configured");
+      return res.status(503).json({ message: "Password reset is not configured. Please contact support." });
+    }
+    if (!process.env.FORGOT_TOKEN_SECRET) {
+      console.error("Password reset email cannot be generated: FORGOT_TOKEN_SECRET is not configured");
+      return res.status(503).json({ message: "Password reset is not configured. Please contact support." });
+    }
 
-    if (!user) {
-      return res.status(400).json({ message: "This verification link is invalid or expired. Request a new link." });
+    const resetToken = jwt.sign({ id: user._id }, process.env.FORGOT_TOKEN_SECRET, { expiresIn: "15m" });
+    const resetLink = new URL("/forgot-password", process.env.DOMAIN);
+    resetLink.searchParams.set("token", resetToken);
+    await sendMail(
+      email,
+      "Reset your Where Is My Room password",
+      forgotPasswordTemplate(user.fullname, resetLink.toString()),
+    );
+    return res.json({
+      message: "If an email-login account uses that address, password reset instructions have been sent.",
+    });
+  } catch (error) {
+    console.error("Password reset email failed:", error);
+    return res.status(502).json({ message: "Reset email could not be sent. Please try again later." });
+  }
+};
+
+export const verifyPasswordResetToken = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ message: "No token provided" });
+    const [type, token] = authHeader.split(" ");
+    if (type !== "Bearer" || !token) return res.status(401).json({ message: "Invalid token format" });
+    const payload = jwt.verify(token, process.env.FORGOT_TOKEN_SECRET);
+    return res.json({ message: "Verified successfully", user: payload });
+  } catch {
+    return res.status(401).json({ message: "Invalid or expired token" });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (password.length < 8) {
+      return res.status(400).json({ message: "Use a password with at least 8 characters" });
     }
-    user.emailVerified = true;
-    user.emailVerificationTokenHash = null;
-    user.emailVerificationExpiresAt = null;
+    const user = await UserModel.findById(req.user.id);
+    if (!user || !user.status) return res.status(404).json({ message: "Account not found" });
+    user.password = password;
     await user.save();
-    return res.json({ message: "Your email is verified. You can now sign in." });
+    return res.json({ message: "Password changed successfully" });
   } catch (error) {
-    console.error("Email verification failed:", error);
-    return res.status(500).json({ message: "Unable to verify this email address" });
+    console.error("Password change failed:", error);
+    return res.status(500).json({ message: "Unable to change password" });
   }
 };
 
@@ -288,108 +419,6 @@ export const logout = async (req, res) => {
 };
 
 
-
-// 5. Forgot Password (Fixed Live Server Error)
-
-export const ForgotPassword = async (req, res) => {
-  try {
-    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
-    if (!email) return res.status(400).json({ message: "Enter the email address for your account" });
-    const user = await UserModel.findOne({ email });
-    if (!user) return res.status(404).json({ message: "user not found " });
-    if (!process.env.DOMAIN) {
-      console.error("Password reset email cannot be generated: DOMAIN is not configured");
-      return res.status(503).json({ message: "Password reset is not configured. Please contact support." });
-    }
-
-    const token = await jwt.sign(
-      { id: user._id },
-      process.env.FORGOT_TOKEN_SECRET,
-      { expiresIn: "15m" }
-    );
-    const resetLink = new URL("/forgot-password", process.env.DOMAIN);
-    resetLink.searchParams.set("token", token);
-
-    try {
-      await sendMail(
-        email,
-        "Password Reset Link ?",
-        forgotPasswordTemplate(user.fullname, resetLink.toString())
-      );
-    } catch (mailError) {
-      console.error("Password reset email failed:", mailError.message);
-      return res.status(502).json({
-        message: "Reset email could not be sent. Please try again later.",
-      });
-    }
-
-    res.json({
-      message: "Email sent successfully , Please check your email ",
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// 6. Verify Token
-
-export const verifyToken = async (req, res) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) {
-      return res.status(401).json({ message: "No token provided" });
-    }
-
-    const [type, token] = authHeader.split(" ");
-    if (type !== "Bearer" || !token) {
-      return res.status(401).json({ message: "Invalid token format" });
-    }
-
-    const payload = jwt.verify(token, process.env.FORGOT_TOKEN_SECRET);
-    return res.status(200).json({
-      message: "Verified successfully",
-      user: payload,
-    });
-  } catch (error) {
-    return res.status(401).json({ message: "Invalid or expired token" });
-  }
-};
-
-// 7. Change Password
-
-export const changePassword = async (req, res) => {
-
-  try {
-
-    const { password } = req.body;
-
-
-
-    const encryptedPassword = await bcrypt.hash(password.toString(), 12);
-
-
-
-    await UserModel.findByIdAndUpdate(req.user.id, {
-
-      password: encryptedPassword,
-
-    });
-
-
-
-    res.status(200).json({ message: "Password changed successfully" });
-
-  } catch (error) {
-
-    res.status(500).json({ message: error.message });
-
-  }
-
-};
-
-
-
-// 8. Get All Users
 
 export const getAllUsers = async (req, res) => {
 
@@ -455,7 +484,7 @@ export const toggleFavorite = async (req, res) => {
 export const getProfile = async (req, res) => {
   try {
     const user = await UserModel.findById(req.user.id)
-      .select("fullname mobile email emailVerified role status preferences ownerVerificationStatus ownerIdentityDocumentType ownerIdentityDocumentStatus ownerIdentityDocumentUploadedAt profilePhotoFilename")
+      .select("fullname mobile phoneVerified email emailVerified role status preferences ownerVerificationStatus ownerIdentityDocumentType ownerIdentityDocumentStatus ownerIdentityDocumentUploadedAt profilePhotoFilename")
       .lean();
     if (!user || !user.status) {
       return res.status(401).json({ message: "Account is unavailable" });
@@ -503,7 +532,9 @@ export const updateProfile = async (req, res) => {
   try {
     const updates = {};
     if (typeof req.body.fullname === "string") updates.fullname = req.body.fullname.trim();
-    if (typeof req.body.mobile === "string") updates.mobile = req.body.mobile.trim();
+    if (typeof req.body.mobile === "string" && req.body.mobile.trim() !== req.user.mobile) {
+      return res.status(400).json({ message: "Changing your phone number requires phone verification" });
+    }
     if (req.body.preferences && typeof req.body.preferences === "object") {
       if (typeof req.body.preferences.city === "string") {
         updates["preferences.city"] = req.body.preferences.city.trim();

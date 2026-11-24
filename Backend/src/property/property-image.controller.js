@@ -4,9 +4,13 @@ import { join } from "node:path";
 import multer from "multer";
 import PropertyModel from "./property.model.js";
 import {
+  deletePropertyImageFromCloudinary,
+  getOwnedCloudinaryImagePublicId,
   getOwnedUploadedImagePath,
   getPublicApiBaseUrl,
   propertyImagesDirectory,
+  uploadPropertyImageToCloudinary,
+  validatePropertyImageStorageConfiguration,
 } from "./property-image.utils.js";
 
 const maximumImageSize = 5 * 1024 * 1024;
@@ -51,6 +55,20 @@ export const uploadPropertyImage = async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Choose a photo to upload" });
   if (req.body.consent !== "true") {
     return res.status(400).json({ message: "Confirm consent before sending this photo for AI checking" });
+  }
+
+  let storageMode;
+  let baseUrl;
+  try {
+    storageMode = validatePropertyImageStorageConfiguration();
+    if (storageMode === "local") baseUrl = getPublicApiBaseUrl(req);
+  } catch (error) {
+    console.error("Room photo storage configuration is invalid:", error.message);
+    return res.status(503).json({
+      message: storageMode === "cloudinary"
+        ? "Cloudinary photo storage is not configured. Add its credentials to the backend environment."
+        : "Photo storage is not configured correctly.",
+    });
   }
 
   const extension = getImageExtension(req.file.buffer, req.file.mimetype);
@@ -117,25 +135,33 @@ export const uploadPropertyImage = async (req, res) => {
     });
   }
 
-  let baseUrl;
-  try {
-    baseUrl = getPublicApiBaseUrl(req);
-  } catch (error) {
-    console.error("Public API URL configuration is invalid:", error.message);
-    return res.status(500).json({ message: "Photo upload URL is not configured correctly" });
-  }
-
   const filename = `${req.user.id}-${randomUUID()}.${extension}`;
-  try {
-    await mkdir(propertyImagesDirectory, { recursive: true });
-    await writeFile(join(propertyImagesDirectory, filename), req.file.buffer, { flag: "wx" });
-  } catch (error) {
-    console.error("Room photo could not be saved:", error.message);
-    return res.status(500).json({ message: "Photo passed the check but could not be saved. Please retry." });
+  let url;
+  if (storageMode === "cloudinary") {
+    try {
+      url = await uploadPropertyImageToCloudinary({
+        buffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        ownerId: String(req.user.id),
+        publicId: `property-rooms/${filename.slice(0, filename.lastIndexOf("."))}`,
+      });
+    } catch (error) {
+      console.error("Room photo could not be saved to Cloudinary:", error.message);
+      return res.status(502).json({ message: "Photo passed the check but could not be saved to cloud storage. Please retry." });
+    }
+  } else {
+    try {
+      await mkdir(propertyImagesDirectory, { recursive: true });
+      await writeFile(join(propertyImagesDirectory, filename), req.file.buffer, { flag: "wx" });
+      url = `${baseUrl}/uploads/${filename}`;
+    } catch (error) {
+      console.error("Room photo could not be saved:", error.message);
+      return res.status(500).json({ message: "Photo passed the check but could not be saved. Please retry." });
+    }
   }
 
   return res.status(201).json({
-    url: `${baseUrl}/uploads/${filename}`,
+    url,
     aiGeneratedScore: generatedScore,
     message: "Photo passed the AI-generated image check.",
   });
@@ -146,32 +172,42 @@ export const deletePropertyImage = async (req, res) => {
     return res.status(403).json({ message: "An owner account is required to manage listing photos" });
   }
 
-  let baseUrl;
-  try {
-    baseUrl = getPublicApiBaseUrl(req);
-  } catch (error) {
-    console.error("Public API URL configuration is invalid:", error.message);
-    return res.status(500).json({ message: "Photo upload URL is not configured correctly" });
-  }
+  const imageUrl = req.body?.url;
+  const cloudinaryPublicId = getOwnedCloudinaryImagePublicId(imageUrl, String(req.user.id));
+  let imagePath;
+  if (!cloudinaryPublicId) {
+    let baseUrl;
+    try {
+      baseUrl = getPublicApiBaseUrl(req);
+    } catch (error) {
+      console.error("Public API URL configuration is invalid:", error.message);
+      return res.status(500).json({ message: "Photo upload URL is not configured correctly" });
+    }
 
-  const imagePath = getOwnedUploadedImagePath(req.body?.url, req.user.id, baseUrl);
-  if (!imagePath) {
-    return res.status(400).json({ message: "Choose a photo uploaded from this owner account" });
+    imagePath = getOwnedUploadedImagePath(imageUrl, req.user.id, baseUrl);
+    if (!imagePath) {
+      return res.status(400).json({ message: "Choose a photo uploaded from this owner account" });
+    }
   }
 
   try {
     const listingUsesImage = await PropertyModel.exists({
       ownerId: req.user.id,
-      images: req.body.url,
+      images: imageUrl,
     });
     if (listingUsesImage) {
       return res.status(409).json({ message: "This photo is already used by a listing" });
+    }
+    if (cloudinaryPublicId) {
+      const result = await deletePropertyImageFromCloudinary(cloudinaryPublicId);
+      if (result.result !== "ok") return res.status(404).json({ message: "Uploaded photo was not found" });
+      return res.json({ message: "Uploaded photo removed" });
     }
     await unlink(imagePath);
     return res.json({ message: "Uploaded photo removed" });
   } catch (error) {
     if (error.code === "ENOENT") return res.status(404).json({ message: "Uploaded photo was not found" });
     console.error("Room photo could not be removed:", error.message);
-    return res.status(500).json({ message: "Unable to remove this photo" });
+    return res.status(cloudinaryPublicId ? 502 : 500).json({ message: "Unable to remove this photo" });
   }
 };
