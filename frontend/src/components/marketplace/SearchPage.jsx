@@ -27,6 +27,33 @@ const readUser = () => {
   }
 };
 
+const postalCodePageSize = 48;
+
+const hasCoordinates = (filters) =>
+  filters.latitude !== undefined && filters.longitude !== undefined;
+
+const isPostalCodeSearch = (filters) =>
+  typeof filters.postalCode === "string" &&
+  /^\d{6}$/.test(filters.postalCode) &&
+  !hasCoordinates(filters);
+
+const isPagedSearch = (filters) =>
+  isPostalCodeSearch(filters) || hasCoordinates(filters);
+
+const createSearchParams = (filters, page = 1) => {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, value);
+    }
+  });
+  if (isPagedSearch(filters)) {
+    params.set("limit", String(postalCodePageSize));
+    params.set("page", String(page));
+  }
+  return params.toString();
+};
+
 const SearchPage = () => {
   const [filters, setFilters] = useState({
     q: "",
@@ -37,6 +64,7 @@ const SearchPage = () => {
   const [properties, setProperties] = useState([]);
   const [heroImage, setHeroImage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [detectedLocation, setDetectedLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState("checking");
@@ -47,6 +75,7 @@ const SearchPage = () => {
   const requestId = useRef(0);
   const loadingRequest = useRef(false);
   const activeFilters = useRef({});
+  const postalCodePagesLoaded = useRef(1);
   const userInteracted = useRef(false);
   const autoLocationRequested = useRef(false);
 
@@ -59,27 +88,44 @@ const SearchPage = () => {
         if (!quiet) {
           loadingRequest.current = true;
           setLoading(true);
+          postalCodePagesLoaded.current = 1;
         }
-        const params = new URLSearchParams();
-        Object.entries(nextFilters).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && value !== "") {
-            params.set(key, value);
-          }
-        });
-        const { data } = await http.get(`/api/properties?${params.toString()}`);
+        const pagedSearch = isPagedSearch(nextFilters);
+        const { data } = await http.get(
+          `/api/properties?${createSearchParams(nextFilters)}`
+        );
+        const firstPageProperties = Array.isArray(data?.data) ? data.data : [];
+        const totalCount = Number.isFinite(Number(data?.total))
+          ? Number(data.total)
+          : firstPageProperties.length;
+        const pagesToLoad = pagedSearch
+          ? Math.min(
+              quiet ? postalCodePagesLoaded.current : 1,
+              Math.max(1, Math.ceil(totalCount / postalCodePageSize))
+            )
+          : 1;
+        const additionalPages = await Promise.all(
+          Array.from({ length: pagesToLoad - 1 }, (_, index) =>
+            http.get(
+              `/api/properties?${createSearchParams(nextFilters, index + 2)}`
+            )
+          )
+        );
         const propertyImage = Array.isArray(data?.data)
           ? data.data.find((property) => property.images?.[0])?.images[0]
           : "";
         if (propertyImage) setHeroImage(resolveMediaUrl(propertyImage));
         if (currentRequest !== requestId.current) return;
 
-        const nextProperties = Array.isArray(data?.data) ? data.data : [];
+        const nextProperties = [
+          ...firstPageProperties,
+          ...additionalPages.flatMap((page) =>
+            Array.isArray(page.data?.data) ? page.data.data : []
+          ),
+        ];
         setProperties(nextProperties);
-        setTotal(
-          Number.isFinite(Number(data?.total))
-            ? Number(data.total)
-            : nextProperties.length
-        );
+        setTotal(totalCount);
+        postalCodePagesLoaded.current = pagesToLoad;
       } catch (error) {
         if (currentRequest === requestId.current) {
           if (quiet) {
@@ -99,6 +145,54 @@ const SearchPage = () => {
     },
     []
   );
+
+  const loadMorePostalCodeResults = async () => {
+    const searchSnapshot = activeFilters.current;
+    if (
+      !isPagedSearch(searchSnapshot) ||
+      searchSnapshot !== filters ||
+      properties.length >= total ||
+      loadingMore
+    ) {
+      return;
+    }
+
+    const currentRequest = requestId.current;
+    const nextPage = postalCodePagesLoaded.current + 1;
+    setLoadingMore(true);
+    try {
+      const { data } = await http.get(
+        `/api/properties?${createSearchParams(searchSnapshot, nextPage)}`
+      );
+      if (
+        currentRequest !== requestId.current ||
+        searchSnapshot !== activeFilters.current
+      ) {
+        return;
+      }
+
+      const moreProperties = Array.isArray(data?.data) ? data.data : [];
+      if (Number.isFinite(Number(data?.total))) {
+        setTotal(Number(data.total));
+      }
+      setProperties((current) => {
+        const knownIds = new Set(current.map((property) => property._id));
+        return [
+          ...current,
+          ...moreProperties.filter((property) => !knownIds.has(property._id)),
+        ];
+      });
+      postalCodePagesLoaded.current = nextPage;
+    } catch (error) {
+      if (currentRequest === requestId.current) {
+        message.error(
+          error.response?.data?.message || "Could not load more rooms for this PIN code"
+        );
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     loadProperties();
@@ -137,7 +231,7 @@ const SearchPage = () => {
 
       setLocationStatus("checking");
       navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
+        async ({ coords }) => {
           const location = {
             latitude: coords.latitude,
             longitude: coords.longitude,
@@ -149,11 +243,27 @@ const SearchPage = () => {
             return;
           }
 
+          let postalCode = "";
+          if (!automatic) {
+            try {
+              const { data } = await http.get("/api/location/pincode", {
+                params: location,
+              });
+              postalCode = data.pincode || "";
+            } catch (error) {
+              if (error.response?.status !== 404) {
+                message.warning(
+                  error.response?.data?.message ||
+                    "Could not find a PIN code for your location. Searching nearby places only."
+                );
+              }
+            }
+          }
           setLocationStatus("located");
           const nextFilters = {
             ...filters,
             q: "",
-            postalCode: "",
+            postalCode,
             ...location,
             radiusKm: 10,
           };
@@ -229,6 +339,8 @@ const SearchPage = () => {
   const resultsTitle =
     locationStatus === "located"
       ? t("Nearest places near you")
+      : filters.postalCode && hasCoordinates(filters)
+      ? `${t("Places in PIN code")} ${filters.postalCode} ${t("and nearby")}`
       : filters.postalCode
       ? `${t("Places near PIN code")} ${filters.postalCode}`
       : filters.q.trim()
@@ -596,7 +708,11 @@ const SearchPage = () => {
                   )}
                 {locationStatus === "located" &&
                   detectedLocation &&
-                  t("Showing the closest places first, within 10 km.")}
+                  (filters.postalCode
+                    ? `${t("PIN code")} ${filters.postalCode}. ${t(
+                        "Showing listings in this PIN code and within 10 km."
+                      )}`
+                    : t("Showing nearby places within 10 km."))}
                 {locationStatus === "available" &&
                   detectedLocation &&
                   `${t("Location found near")} ${detectedLocation.latitude.toFixed(
@@ -715,14 +831,35 @@ const SearchPage = () => {
             </Button>
           </div>
         )}
+        {!loading &&
+          isPagedSearch(activeFilters.current) &&
+          activeFilters.current === filters &&
+          properties.length < total && (
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <Button
+                loading={loadingMore}
+                onClick={loadMorePostalCodeResults}
+                className="!h-11 !rounded-xl !px-6 !font-semibold"
+              >
+                {t(
+                  hasCoordinates(activeFilters.current)
+                    ? "Show more nearby places"
+                    : "Show more rooms for this PIN"
+                )}
+              </Button>
+              <span className="text-xs text-slate-500">
+                {t("Showing")} {properties.length} {t("of")} {total}
+              </span>
+            </div>
+          )}
       </main>
 
       {/* Support Report Section */}
       <section
-        className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-8 sm:pb-12 lg:px-12"
+        className="mx-auto w-full max-w-7xl px-4 pb-4 sm:px-8 sm:pb-5 lg:px-12"
         aria-labelledby="help-support-heading"
       >
-        <SupportReportForm />
+        <SupportReportForm compact />
       </section>
 
       {/* Footer */}

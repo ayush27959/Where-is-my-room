@@ -1,7 +1,9 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   getAuth,
+  GoogleAuthProvider,
   RecaptchaVerifier,
+  signInWithPopup,
   signInWithPhoneNumber,
   signOut,
 } from "firebase/auth";
@@ -52,6 +54,12 @@ export const requestPhoneOtp = async (phoneNumber, container, verifierRef) => {
     verifierHost.remove();
     throw error;
   }
+};
+
+export const signInWithGoogle = async () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return signInWithPopup(getFirebaseAuth(), provider);
 };
 
 export const clearPhoneVerifier = (verifierRef) => {

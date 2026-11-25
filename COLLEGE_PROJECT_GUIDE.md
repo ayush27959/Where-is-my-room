@@ -117,11 +117,11 @@ Email delivery uses the configured Resend API or Gmail SMTP. Configure the provi
 
 ### Finding a room
 
-1. The renter searches by location or uses the device's location permission.
-2. The browser sends search filters to `GET /api/properties`.
-3. The backend queries MongoDB for listings whose status is `Available`.
-4. If GPS coordinates are provided, the backend returns nearby listings with approximate distance.
-5. Public search responses do not expose the owner's exact saved listing coordinates.
+1. The renter searches by location or chooses **Find near me** and grants device location permission.
+2. For nearby search, the backend reverse-geocodes the coordinates to an Indian PIN code using OpenStreetMap Nominatim; the PIN is filled into the search form.
+3. The browser sends the PIN and GPS coordinates to `GET /api/properties`, which returns listings matching that PIN or within 10 km.
+4. The backend queries MongoDB for listings whose status is `Available` and sorts geolocated nearby results by approximate distance.
+5. If reverse lookup cannot find a PIN code, the GPS-radius search still runs. Public search responses do not expose the owner's exact saved listing coordinates.
 6. The renter opens a detail page and can use Google Maps to navigate to the listing's address.
 
 Search results refresh when the page becomes active and periodically while it remains open. A room marked rented is excluded from public search.
@@ -314,6 +314,7 @@ There is intentionally no room/listing-verification endpoint. Administrators man
 |---|---|---|
 | Zippopotam.us | First attempt at Indian PIN-code lookup | Free public lookup; availability is not guaranteed |
 | India Post PIN-code service | Fallback PIN-code lookup | Used if the first lookup cannot return data |
+| OpenStreetMap Nominatim | Reverse-geocodes nearby-search coordinates to an Indian PIN code | Public service; lookup can fail or lack a PIN for some locations |
 | Offline Mathura PIN directory | Fallback for several Mathura PIN codes | Small built-in sample, not a full postal database |
 | Sightengine `genai` model | Estimates whether an uploaded photo may be AI-generated | Requires backend credentials; free testing/personal use is documented, production may be paid |
 | Google Maps directions URL | Opens directions to a listing address | Uses a URL; no Google Maps API key or route calculation by this app |

@@ -10,6 +10,65 @@
   padding: 24px 16px;
 }
 
+.support-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 18px;
+  border: 1px solid #e8edf3;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+}
+
+.support-footer-copy h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.support-footer-copy p {
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.support-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.support-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.support-footer-link:hover {
+  background: #f0fdfa;
+  color: #0f766e;
+}
+
+.support-footer-report-btn {
+  height: 38px !important;
+  border-radius: 10px !important;
+  background: #0d9488 !important;
+  border-color: #0d9488 !important;
+  font-weight: 650;
+}
+
 /* Main card */
 .support-report-card {
   width: 100%;
@@ -327,6 +386,15 @@
 ========================================== */
 
 @media (max-width: 768px) {
+  .support-footer-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .support-footer-actions {
+    justify-content: flex-start;
+  }
+
   .support-report-card .ant-card-body {
     padding: 24px;
   }
@@ -358,6 +426,25 @@
 ========================================== */
 
 @media (max-width: 480px) {
+  .support-footer-bar {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .support-footer-actions {
+    width: 100%;
+    gap: 4px;
+  }
+
+  .support-footer-link {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .support-footer-report-btn {
+    margin-left: auto;
+  }
+
   .support-page-wrapper {
     padding: 12px 8px;
   }

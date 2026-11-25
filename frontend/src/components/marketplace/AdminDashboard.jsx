@@ -715,8 +715,9 @@ const AdminDashboard = () => {
       title: t("Payment"),
       render: (_, booking) => (
         <span className="text-xs sm:text-sm text-slate-600">
-          ₹{booking.payment?.amount || 0} demo ·{" "}
-          {booking.payment?.method || "unknown"}
+          {booking.payment
+            ? `₹${booking.payment.amount} demo · ${booking.payment.method || "unknown"}`
+            : t("No payment was requested")}
         </span>
       ),
     },

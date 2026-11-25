@@ -12,17 +12,19 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Form, Input, Select } from "antd";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import Homelayout from "../../../layout/Homelayout";
 import http from "../../../utils/http";
+import { getAuthRedirectPath } from "../../../utils/authRedirect";
 import {
   clearPhoneVerifier,
   clearFirebasePhoneSession,
   isValidPhoneNumber,
   normalizePhoneNumber,
   requestPhoneOtp,
+  signInWithGoogle,
 } from "../../../utils/firebasePhoneAuth";
 import { useLanguage } from "../../../context/LanguageContextCore";
 
@@ -42,8 +44,10 @@ const Signup = () => {
   const verifierRef = useRef(null);
   const recaptchaRef = useRef(null);
   const [params] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const initialRole = params.get("role") === "owner" ? "owner" : "tenant";
+  const selectedRole = Form.useWatch("role", signupForm) || initialRole;
   const { t } = useLanguage();
 
   useEffect(() => () => clearPhoneVerifier(verifierRef), []);
@@ -68,6 +72,28 @@ const Signup = () => {
     setVerificationMethod("");
     setConfirmation(null);
     setStage("method");
+  };
+
+  const continueWithGoogle = async () => {
+    try {
+      setLoading(true);
+      setErrorMessage("");
+      const credential = await signInWithGoogle();
+      const idToken = await credential.user.getIdToken();
+      const { data } = await http.post("/api/user/google/auth", { idToken });
+      if (data.user) {
+        sessionStorage.setItem("userInfo", JSON.stringify(data.user));
+      }
+      return navigate(getAuthRedirectPath(location.state?.from, data.role));
+    } catch (error) {
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          t("Unable to complete Google sign-in.")
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const choosePhoneVerification = async () => {
@@ -170,8 +196,7 @@ const Signup = () => {
       if (data.user) {
         sessionStorage.setItem("userInfo", JSON.stringify(data.user));
       }
-      if (data.role === "admin") return navigate("/admin");
-      return navigate("/app");
+      return navigate(getAuthRedirectPath(location.state?.from, data.role));
     } catch (error) {
       if (verificationMethod === "phone") {
         await clearFirebasePhoneSession();
@@ -260,7 +285,7 @@ const Signup = () => {
               <p className="mt-1 mb-5 text-xs text-slate-500 sm:mt-1.5 sm:mb-6 sm:text-sm">
                 {stage === "details" &&
                   t(
-                    "Create your account, then choose whether to verify your email or phone."
+                  "Continue with Google, or create an account with phone or email verification."
                   )}
                 {stage === "method" &&
                   t("Choose how you want to verify this account.")}
@@ -279,13 +304,40 @@ const Signup = () => {
 
               {/* STEP 1: Account Details */}
               {stage === "details" && (
-                <Form
-                  form={signupForm}
-                  layout="vertical"
-                  onFinish={continueToVerificationChoice}
-                  initialValues={signupDetails || { role: initialRole }}
-                  requiredMark={false}
-                >
+                <>
+                  {selectedRole === "tenant" && (
+                    <>
+                      <Button
+                        block
+                        size="large"
+                        loading={loading}
+                        onClick={continueWithGoogle}
+                        icon={
+                          <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
+                            <path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
+                            <path fill="#FF3D00" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
+                            <path fill="#4CAF50" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z" />
+                            <path fill="#1976D2" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A19.4 19.4 0 0 0 24 4 20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z" />
+                          </svg>
+                        }
+                        className="!h-11 !rounded-xl !border-slate-200 !font-semibold !text-slate-700 hover:!border-teal-600 hover:!text-teal-800"
+                      >
+                        {t("Continue with Google")}
+                      </Button>
+                      <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
+                        <span className="h-px flex-1 bg-slate-200" />
+                        {t("or sign up with email or phone")}
+                        <span className="h-px flex-1 bg-slate-200" />
+                      </div>
+                    </>
+                  )}
+                  <Form
+                    form={signupForm}
+                    layout="vertical"
+                    onFinish={continueToVerificationChoice}
+                    initialValues={signupDetails || { role: initialRole }}
+                    requiredMark={false}
+                  >
                   <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
                     <Item
                       name="fullname"
@@ -436,34 +488,13 @@ const Signup = () => {
                       {t("Continue")}
                     </Button>
                   </Item>
-                </Form>
+                  </Form>
+                </>
               )}
 
               {/* STEP 2: Choose Verification Method */}
               {stage === "method" && (
                 <div className="space-y-3.5">
-                  <button
-                    type="button"
-                    disabled={sendingCode}
-                    onClick={choosePhoneVerification}
-                    className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-teal-600 hover:bg-teal-50/40 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:opacity-60"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 transition-colors group-hover:bg-teal-700 group-hover:text-white">
-                        <PhoneOutlined className="text-base" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-900">
-                          {t("Verify with phone OTP")}
-                        </div>
-                        <div className="truncate text-xs text-slate-500">
-                          {signupDetails?.mobile}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRightOutlined className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-700" />
-                  </button>
-
                   <button
                     type="button"
                     disabled={sendingCode}
@@ -481,6 +512,28 @@ const Signup = () => {
                         <div className="truncate text-xs text-slate-500">
                           {signupDetails?.email ||
                             t("Requires email & password")}
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowRightOutlined className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-700" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={sendingCode}
+                    onClick={choosePhoneVerification}
+                    className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-teal-600 hover:bg-teal-50/40 focus:outline-none focus:ring-2 focus:ring-teal-600/20 disabled:opacity-60"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 transition-colors group-hover:bg-teal-700 group-hover:text-white">
+                        <PhoneOutlined className="text-base" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900">
+                          {t("Verify with phone OTP")}
+                        </div>
+                        <div className="truncate text-xs text-slate-500">
+                          {signupDetails?.mobile}
                         </div>
                       </div>
                     </div>
@@ -600,6 +653,7 @@ const Signup = () => {
                 <Link
                   className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
                   to="/login"
+                  state={location.state}
                 >
                   {t("Sign in")}
                 </Link>

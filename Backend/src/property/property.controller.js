@@ -70,13 +70,13 @@ export const listProperties = async (req, res) => {
     )) {
       return res.status(400).json({ message: "Provide valid GPS coordinates and a radius from 1 to 100 km" });
     }
-    if (coordinatesProvided) {
-      query.location = {
-        $geoWithin: {
-          $centerSphere: [[lng, lat], radius / 6378.1],
-        },
-      };
-    }
+    const nearbyLocation = coordinatesProvided
+      ? {
+          $geoWithin: {
+            $centerSphere: [[lng, lat], radius / 6378.1],
+          },
+        }
+      : null;
 
     if (type) {
       if (!["PG", "Room", "Flat"].includes(type)) {
@@ -89,7 +89,18 @@ export const listProperties = async (req, res) => {
       if (typeof postalCode !== "string" || !/^\d{6}$/.test(postalCode)) {
         return res.status(400).json({ message: "PIN code must contain 6 digits" });
       }
-      query.postalCode = postalCode;
+      if (nearbyLocation) {
+        query.$and = [{
+          $or: [
+            { postalCode },
+            { location: nearbyLocation },
+          ],
+        }];
+      } else {
+        query.postalCode = postalCode;
+      }
+    } else if (nearbyLocation) {
+      query.location = nearbyLocation;
     }
 
     const addTextFilter = (field, value) => {
@@ -137,7 +148,9 @@ export const listProperties = async (req, res) => {
       properties = foundProperties
         .map((property) => {
           const [propertyLongitude, propertyLatitude] = property.location?.coordinates || [];
-          if (!Number.isFinite(propertyLatitude) || !Number.isFinite(propertyLongitude)) return null;
+          if (!Number.isFinite(propertyLatitude) || !Number.isFinite(propertyLongitude)) {
+            return { ...property, distanceKm: null };
+          }
           const latitudeDelta = toRadians(propertyLatitude - lat);
           const longitudeDelta = toRadians(propertyLongitude - lng);
           const a = Math.sin(latitudeDelta / 2) ** 2 +
@@ -148,8 +161,10 @@ export const listProperties = async (req, res) => {
             distanceKm: Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10,
           };
         })
-        .filter(Boolean)
-        .sort((left, right) => left.distanceKm - right.distanceKm)
+        .sort((left, right) =>
+          (left.distanceKm ?? Number.POSITIVE_INFINITY) -
+          (right.distanceKm ?? Number.POSITIVE_INFINITY)
+        )
         .slice((currentPage - 1) * pageSize, currentPage * pageSize);
     }
     properties = properties.map((property) => {

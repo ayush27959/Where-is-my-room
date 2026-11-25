@@ -7,7 +7,7 @@ import {
   RobotOutlined,
   SendOutlined,
 } from "@ant-design/icons";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import http from "../../utils/http";
 import { useLanguage } from "../../context/LanguageContextCore";
 
@@ -22,6 +22,7 @@ const SmartAssistant = () => {
   const [messages, setMessages] = useState([welcome]);
   const [loading, setLoading] = useState(false);
   const endOfMessages = useRef(null);
+  const navigate = useNavigate();
   const { t, language } = useLanguage();
 
   useEffect(() => {
@@ -132,7 +133,25 @@ const SmartAssistant = () => {
                         <Link
                           key={property._id}
                           to={`/properties/${property._id}`}
-                          onClick={() => setOpen(false)}
+                          onClick={(event) => {
+                            setOpen(false);
+                            let user;
+                            try {
+                              user = JSON.parse(
+                                sessionStorage.getItem("userInfo") || "null"
+                              );
+                            } catch {
+                              user = null;
+                            }
+                            if (!user?.id) {
+                              event.preventDefault();
+                              navigate("/login", {
+                                state: {
+                                  from: `/properties/${property._id}?book=1`,
+                                },
+                              });
+                            }
+                          }}
                           className="group flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/90 bg-white p-2.5 no-underline shadow-2xs transition-all hover:border-teal-600/50 hover:bg-teal-50/30"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">

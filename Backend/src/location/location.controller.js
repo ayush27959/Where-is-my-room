@@ -119,3 +119,42 @@ export const lookupPostalCode = async (req, res) => {
     return res.status(500).json({ message: "PIN-code lookup failed unexpectedly" });
   }
 };
+
+export const lookupPostalCodeByCoordinates = async (req, res) => {
+  const latitude = Number(req.query.latitude);
+  const longitude = Number(req.query.longitude);
+  if (
+    !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+    !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+  ) {
+    return res.status(400).json({ message: "Provide valid GPS coordinates" });
+  }
+
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("lat", String(latitude));
+    url.searchParams.set("lon", String(longitude));
+    url.searchParams.set("zoom", "18");
+    url.searchParams.set("addressdetails", "1");
+
+    const response = await fetch(url, {
+      headers: { "User-Agent": "WhereIsMyRoom/1.0" },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!response.ok) {
+      return res.status(502).json({ message: "Could not look up the PIN code for this location" });
+    }
+
+    const result = await response.json();
+    const pincode = result?.address?.postcode?.match(/\b\d{6}\b/)?.[0];
+    if (result?.address?.country_code !== "in" || !pincode) {
+      return res.status(404).json({ message: "No Indian PIN code was found for this location" });
+    }
+
+    return res.json({ pincode });
+  } catch (error) {
+    console.error("Reverse PIN-code lookup failed:", error);
+    return res.status(502).json({ message: "PIN-code lookup is temporarily unavailable" });
+  }
+};

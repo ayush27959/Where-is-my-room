@@ -34,18 +34,12 @@ const BookingSchema = new Schema({
     index: true,
   },
   payment: {
-    amount: { type: Number, required: true, default: 500 },
-    method: {
-      type: String,
-      enum: ["upi", "card", "net_banking"],
-      required: true,
-    },
-    status: {
-      type: String,
-      enum: ["simulated"],
-      required: true,
-      default: "simulated",
-    },
+    type: new Schema({
+      amount: { type: Number, default: 500 },
+      method: { type: String, enum: ["upi", "card", "net_banking"] },
+      status: { type: String, enum: ["simulated"], default: "simulated" },
+    }, { _id: false }),
+    default: undefined,
   },
 }, { timestamps: true });
 

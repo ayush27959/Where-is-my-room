@@ -3,25 +3,18 @@ import BookingModel from "./booking.model.js";
 import PropertyModel from "../property/property.model.js";
 import NotificationModel from "../notification/notification.model.js";
 
-const bookingAmount = 500;
-const paymentMethods = ["upi", "card", "net_banking"];
-
 export const createBookingRequest = async (req, res) => {
   try {
     if (!["tenant", "user"].includes(req.user.role)) {
       return res.status(403).json({ message: "A renter account is required to request a booking" });
     }
-    const { propertyId, message = "", paymentMethod } = req.body;
+    const { propertyId, message = "" } = req.body;
     if (!mongoose.isValidObjectId(propertyId)) {
       return res.status(400).json({ message: "Select a valid listing" });
     }
     if (typeof message !== "string" || message.length > 1000) {
       return res.status(400).json({ message: "Booking message must be 1000 characters or fewer" });
     }
-    if (!paymentMethods.includes(paymentMethod)) {
-      return res.status(400).json({ message: "Select a valid demo payment method" });
-    }
-
     const property = await PropertyModel.findOne({ _id: propertyId, status: "Available" });
     if (!property) return res.status(404).json({ message: "This listing is no longer available" });
     if (String(property.ownerId) === String(req.user.id)) {
@@ -42,11 +35,6 @@ export const createBookingRequest = async (req, res) => {
       requesterId: req.user.id,
       ownerId: property.ownerId,
       message: message.trim(),
-      payment: {
-        amount: bookingAmount,
-        method: paymentMethod,
-        status: "simulated",
-      },
     });
 
     try {
@@ -54,7 +42,7 @@ export const createBookingRequest = async (req, res) => {
         recipientId: property.ownerId,
         actorId: req.user.id,
         type: "booking",
-        message: "A renter sent a room booking request with a demo payment simulation.",
+        message: "A renter sent a room booking request.",
         link: "/app",
       });
     } catch (notificationError) {

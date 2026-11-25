@@ -9,16 +9,18 @@ import {
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Form, Input, Segmented } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import http from "../../../utils/http";
+import { getAuthRedirectPath } from "../../../utils/authRedirect";
 import {
   clearPhoneVerifier,
   clearFirebasePhoneSession,
   isValidPhoneNumber,
   normalizePhoneNumber,
   requestPhoneOtp,
+  signInWithGoogle,
 } from "../../../utils/firebasePhoneAuth";
 import { useLanguage } from "../../../context/LanguageContextCore";
 
@@ -30,9 +32,10 @@ const Login = () => {
   const [phone, setPhone] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
-  const [loginMethod, setLoginMethod] = useState("phone");
+  const [loginMethod, setLoginMethod] = useState("email");
   const verifierRef = useRef(null);
   const recaptchaRef = useRef(null);
+  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -78,8 +81,7 @@ const Login = () => {
         sessionStorage.setItem("userInfo", JSON.stringify(data.user));
       }
       await clearFirebasePhoneSession();
-      if (data.role === "admin") return navigate("/admin");
-      return navigate("/app");
+      return navigate(getAuthRedirectPath(location.state?.from, data.role));
     } catch (error) {
       await clearFirebasePhoneSession();
       setErrorMessage(
@@ -101,13 +103,34 @@ const Login = () => {
       if (data.user) {
         sessionStorage.setItem("userInfo", JSON.stringify(data.user));
       }
-      if (data.role === "admin") return navigate("/admin");
-      return navigate("/app");
+      return navigate(getAuthRedirectPath(location.state?.from, data.role));
     } catch (error) {
       setErrorMessage(
         error.response?.data?.message ||
           error.message ||
           t("Unable to sign in.")
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const googleLogin = async () => {
+    try {
+      setLoading(true);
+      setErrorMessage("");
+      const credential = await signInWithGoogle();
+      const idToken = await credential.user.getIdToken();
+      const { data } = await http.post("/api/user/google/auth", { idToken });
+      if (data.user) {
+        sessionStorage.setItem("userInfo", JSON.stringify(data.user));
+      }
+      return navigate(getAuthRedirectPath(location.state?.from, data.role));
+    } catch (error) {
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.message ||
+          t("Unable to complete Google sign-in.")
       );
     } finally {
       setLoading(false);
@@ -165,7 +188,7 @@ const Login = () => {
               {t("Sign in")}
             </h2>
             <p className="mt-1 text-xs text-slate-500 sm:mt-1.5 sm:text-sm">
-              {t("Choose phone OTP or email and password to sign in.")}
+              {t("Continue with Google, phone OTP, or email and password.")}
             </p>
 
             {/* Responsive Full-Width Segmented Toggle */}
@@ -180,15 +203,6 @@ const Login = () => {
                   {
                     label: (
                       <span className="flex items-center justify-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm">
-                        <MobileOutlined />
-                        <span>{t("Phone OTP")}</span>
-                      </span>
-                    ),
-                    value: "phone",
-                  },
-                  {
-                    label: (
-                      <span className="flex items-center justify-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm">
                         <MailOutlined />
                         <span className="sm:hidden">{t("Email")}</span>
                         <span className="hidden sm:inline">
@@ -198,8 +212,33 @@ const Login = () => {
                     ),
                     value: "email",
                   },
+                  {
+                    label: (
+                      <span className="flex items-center justify-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm">
+                        <MobileOutlined />
+                        <span>{t("Phone OTP")}</span>
+                      </span>
+                    ),
+                    value: "phone",
+                  },
                 ]}
               />
+            </div>
+
+            <Button
+              block
+              size="large"
+              loading={loading}
+              onClick={googleLogin}
+              icon={<span className="font-bold text-blue-600">G</span>}
+              className="!h-11 !rounded-xl !border-slate-200 !font-semibold !text-slate-700 hover:!border-teal-600 hover:!text-teal-800"
+            >
+              {t("Continue with Google")}
+            </Button>
+            <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" />
+              {t("or sign in with phone or email")}
+              <span className="h-px flex-1 bg-slate-200" />
             </div>
 
             {errorMessage && (
@@ -408,6 +447,7 @@ const Login = () => {
               {t("New to Where Is My Room?")}{" "}
               <Link
                 to="/signup"
+                state={location.state}
                 className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
               >
                 {t("Create an account")}

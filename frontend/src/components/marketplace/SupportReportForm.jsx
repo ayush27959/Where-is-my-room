@@ -6,6 +6,7 @@ import {
   Card,
   Form,
   Input,
+  Modal,
   Select,
   message,
 } from "antd";
@@ -22,9 +23,10 @@ import http from "../../utils/http";
 import { useLanguage } from "../../context/LanguageContextCore";
 import "./SupportReportForm.css";
 
-const SupportReportForm = () => {
+const SupportReportForm = ({ compact = false }) => {
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const { t } = useLanguage();
 
   const submitReport = async (values) => {
@@ -35,6 +37,7 @@ const SupportReportForm = () => {
 
       message.success(`${data.message}. Reference: ${data.reportId}`);
       form.resetFields();
+      if (compact) setReportOpen(false);
     } catch (error) {
       message.error(
         error.response?.data?.message || "Unable to send your report"
@@ -44,7 +47,7 @@ const SupportReportForm = () => {
     }
   };
 
-  return (
+  const reportForm = (
     <div className="support-page-wrapper">
       <Card className="support-report-card" bordered={false}>
         {/* Header */}
@@ -57,7 +60,9 @@ const SupportReportForm = () => {
             {t("We take safety seriously")}
           </span>
 
-          <h2 id="help-support-heading">{t("Help & support")}</h2>
+          <h2 id={compact ? "support-report-modal-heading" : "help-support-heading"}>
+            {t("Help & support")}
+          </h2>
 
           <p>
             {t(
@@ -276,6 +281,52 @@ const SupportReportForm = () => {
         </Form>
       </Card>
     </div>
+  );
+
+  if (!compact) return reportForm;
+
+  return (
+    <>
+      <div className="support-footer-bar">
+        <div className="support-footer-copy">
+          <h2 id="help-support-heading">{t("Help & support")}</h2>
+          <p>{t("Need help or want to report a concern?")}</p>
+        </div>
+        <div className="support-footer-actions">
+          <a href="mailto:ayushkumar@gmail.com" className="support-footer-link">
+            <MailOutlined />
+            {t("Email support")}
+          </a>
+          <a
+            href="https://wa.me/917079919291"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="support-footer-link"
+          >
+            <WhatsAppOutlined />
+            {t("WhatsApp")}
+          </a>
+          <Button
+            type="primary"
+            icon={<SafetyOutlined />}
+            onClick={() => setReportOpen(true)}
+            className="support-footer-report-btn"
+          >
+            {t("Report a concern")}
+          </Button>
+        </div>
+      </div>
+      <Modal
+        open={reportOpen}
+        onCancel={() => setReportOpen(false)}
+        footer={null}
+        title={null}
+        width={960}
+        aria-labelledby="support-report-modal-heading"
+      >
+        {reportForm}
+      </Modal>
+    </>
   );
 };
 

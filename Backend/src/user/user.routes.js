@@ -1,6 +1,7 @@
 import {Router} from 'express';
 import {
     signupWithPhone,
+    continueWithGoogle,
     loginWithPhone,
     loginWithEmail,
     requestEmailSignupOtp,
@@ -31,6 +32,7 @@ import {
 } from "./profile-photo.controller.js";
 const userRouter = Router();
 userRouter.post("/phone/signup", signupWithPhone);
+userRouter.post("/google/auth", continueWithGoogle);
 userRouter.post("/phone/login", loginWithPhone);
 userRouter.post("/email/signup/request-otp", requestEmailSignupOtp);
 userRouter.post("/email/signup", signupWithVerifiedEmail);

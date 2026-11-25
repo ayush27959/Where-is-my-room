@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import { verifyPhoneIdToken } from "../utils/firebase-admin.js";
+import { verifyGoogleIdToken, verifyPhoneIdToken } from "../utils/firebase-admin.js";
 import { sendMail } from "../utils/mail.js";
 import { forgotPasswordTemplate } from "../utils/forgot.template.js";
 import { emailSignupOtpTemplate } from "../utils/email-signup-otp.template.js";
@@ -144,6 +144,58 @@ export const signupWithPhone = async (req, res) => {
     }
     console.error("Phone signup failed:", error);
     return res.status(500).json({ message: "Unable to create account" });
+  }
+};
+
+export const continueWithGoogle = async (req, res) => {
+  try {
+    const { firebaseUid, email, fullname } = await verifyGoogleIdToken(req.body?.idToken);
+    const existingFirebaseAccount = await UserModel.findOne({ firebaseUid });
+    if (existingFirebaseAccount) {
+      if (!existingFirebaseAccount.status) {
+        return res.status(403).json({ message: "This account is not active" });
+      }
+      return completeLogin(existingFirebaseAccount, res);
+    }
+
+    if (await emailAlreadyRegistered(email)) {
+      return res.status(409).json({
+        code: "EMAIL_IN_USE",
+        message: "An account already uses this email. Sign in with its original method.",
+      });
+    }
+
+    const user = await UserModel.create({
+      fullname: fullname || email.split("@")[0],
+      mobile: "",
+      email,
+      emailVerified: true,
+      firebaseUid,
+      role: "tenant",
+      status: true,
+    });
+    return completeLogin(user, res, 201);
+  } catch (error) {
+    if (error.status) {
+      if (error.status >= 500) console.error("Google authentication failed:", error.cause || error);
+      return res.status(error.status).json({
+        code: error.code,
+        message: error.code === "FIREBASE_ADMIN_NOT_CONFIGURED"
+          ? "Google sign-in is not configured on the backend. Set the Firebase Admin credentials in Backend/.env."
+          : error.status >= 500 ? "Google authentication is temporarily unavailable" : error.message,
+      });
+    }
+    if (error.code === 11000) {
+      return res.status(409).json({
+        code: "EMAIL_IN_USE",
+        message: "An account already uses this email. Sign in with its original method.",
+      });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error("Google authentication failed:", error);
+    return res.status(500).json({ message: "Unable to complete Google sign-in" });
   }
 };
 

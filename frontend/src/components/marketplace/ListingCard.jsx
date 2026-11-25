@@ -7,7 +7,7 @@ import {
   HeartOutlined,
   HomeOutlined,
 } from "@ant-design/icons";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import http, { resolveMediaUrl } from "../../utils/http";
 import { useLanguage } from "../../context/LanguageContextCore";
 
@@ -15,6 +15,22 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
   const [saved, setSaved] = useState(initiallySaved);
   const [saving, setSaving] = useState(false);
   const { t } = useLanguage();
+  const navigate = useNavigate();
+
+  const openProperty = (event) => {
+    let user;
+    try {
+      user = JSON.parse(sessionStorage.getItem("userInfo") || "null");
+    } catch {
+      user = null;
+    }
+
+    if (user?.id) return;
+    event.preventDefault();
+    navigate("/login", {
+      state: { from: `/properties/${property._id}?book=1` },
+    });
+  };
 
   const toggleSaved = async (event) => {
     event.preventDefault();
@@ -44,6 +60,7 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
         <Link
           to={`/properties/${property._id}`}
+          onClick={openProperty}
           className="block h-full w-full focus:outline-none"
         >
           <img
@@ -115,6 +132,7 @@ const ListingCard = ({ property, initiallySaved = false, onSavedChange }) => {
           {/* Title */}
           <Link
             to={`/properties/${property._id}`}
+            onClick={openProperty}
             className="mt-1.5 line-clamp-2 block text-base font-bold leading-snug text-slate-900 transition-colors hover:text-teal-700 sm:text-[17px]"
           >
             {property.title}

@@ -10,7 +10,7 @@ const userschema = new Schema({
   },
   mobile: {
     type: String,
-    required: true,
+    required: false,
     trim: true
   },
   phoneNumber: {

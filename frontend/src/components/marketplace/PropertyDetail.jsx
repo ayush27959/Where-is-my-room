@@ -9,7 +9,6 @@ import {
   Form,
   Input,
   Modal,
-  Radio,
   Rate,
   Spin,
   Tag,
@@ -17,19 +16,16 @@ import {
 } from "antd";
 import {
   ArrowLeftOutlined,
-  BankOutlined,
   CalendarOutlined,
   CheckCircleFilled,
   CompassOutlined,
-  CreditCardOutlined,
   EnvironmentOutlined,
   HeartFilled,
   HeartOutlined,
   PhoneOutlined,
-  QrcodeOutlined,
   WhatsAppOutlined,
 } from "@ant-design/icons";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import http, { resolveMediaUrl } from "../../utils/http";
 import { LanguageSelector } from "../../context/LanguageContext";
 import { useLanguage } from "../../context/LanguageContextCore";
@@ -95,11 +91,20 @@ const PropertyDetail = () => {
   const [bookingForm] = Form.useForm();
   const [visitForm] = Form.useForm();
   const [reviewForm] = Form.useForm();
+  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const user = readUser();
   const requesterName = user?.fullname || "A renter";
   const isAuthenticated = Boolean(user?.id);
+
+  useEffect(() => {
+    if (isAuthenticated) return;
+    navigate("/login", {
+      replace: true,
+      state: { from: `/properties/${id}?book=1` },
+    });
+  }, [id, isAuthenticated, navigate]);
 
   const loadProperty = useCallback(
     async ({ quiet = false } = {}) => {
@@ -172,16 +177,52 @@ const PropertyDetail = () => {
   }, [loadReviews]);
 
   useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const intent = query.has("book") ? "book" : query.has("visit") ? "visit" : "";
+    if (!intent || !property) return;
+
+    if (!isAuthenticated) {
+      navigate("/login", {
+        state: { from: `${location.pathname}${location.search}` },
+      });
+      return;
+    }
+
+    if (intent === "book") setBookingOpen(true);
+    else setVisitOpen(true);
+
+    query.delete(intent);
+    const search = query.toString();
+    navigate(`${location.pathname}${search ? `?${search}` : ""}`, {
+      replace: true,
+    });
+  }, [
+    isAuthenticated,
+    location.pathname,
+    location.search,
+    navigate,
+    property,
+  ]);
+
+  useEffect(() => {
     if (!isAuthenticated) return;
     http
       .get("/api/user/favorites")
       .then(({ data }) => setSaved(data.some((item) => item._id === id)))
-      .catch((error) =>
+      .catch((error) => {
+        if (error.response?.status === 401) {
+          sessionStorage.removeItem("userInfo");
+          navigate("/login", {
+            replace: true,
+            state: { from: `/properties/${id}?book=1` },
+          });
+          return;
+        }
         message.error(
           error.response?.data?.message || "Unable to load saved places"
-        )
-      );
-  }, [id, isAuthenticated]);
+        );
+      });
+  }, [id, isAuthenticated, navigate]);
 
   const toggleSaved = async () => {
     if (!isAuthenticated) {
@@ -196,12 +237,40 @@ const PropertyDetail = () => {
         data.isFavorite ? "Saved to your shortlist" : "Removed from saved places"
       );
     } catch (error) {
+      if (error.response?.status === 401) {
+        sessionStorage.removeItem("userInfo");
+        navigate("/login", {
+          replace: true,
+          state: { from: `/properties/${id}?book=1` },
+        });
+        return;
+      }
       message.error(
         error.response?.data?.message || "Unable to update saved places"
       );
     } finally {
       setSaving(false);
     }
+  };
+
+  const startBooking = () => {
+    if (!isAuthenticated) {
+      navigate("/login", {
+        state: { from: `/properties/${id}?book=1` },
+      });
+      return;
+    }
+    setBookingOpen(true);
+  };
+
+  const startVisit = () => {
+    if (!isAuthenticated) {
+      navigate("/login", {
+        state: { from: `/properties/${id}?visit=1` },
+      });
+      return;
+    }
+    setVisitOpen(true);
   };
 
   const sendInquiry = async (values) => {
@@ -274,7 +343,10 @@ const PropertyDetail = () => {
     }
   };
 
-  const requestBooking = async (values) => {
+  const requestBooking = async ({
+    message: bookingMessage = "",
+    shareLocation = false,
+  } = {}) => {
     if (!user) {
       navigate("/login");
       return;
@@ -283,14 +355,6 @@ const PropertyDetail = () => {
 
     try {
       setBookingSubmitting(true);
-      const location = values.shareLocation
-        ? await getApproximateLocation()
-        : null;
-      if (values.shareLocation && !location) {
-        message.warning(
-          "Location permission was unavailable; your booking request will be sent without a location pin."
-        );
-      }
       let requester = user;
       if (!requester.mobile) {
         try {
@@ -304,21 +368,25 @@ const PropertyDetail = () => {
       }
       const { data: booking } = await http.post("/api/bookings", {
         propertyId: id,
-        message: values.message || "",
-        paymentMethod: values.paymentMethod,
+        message: bookingMessage.trim(),
       });
       setBookingSent(true);
       setBookingReceipt(booking);
+      const locationPin = shareLocation ? await getApproximateLocation() : null;
+      if (shareLocation && !locationPin) {
+        message.warning(
+          "Booking request sent. Location was unavailable and was not added to the WhatsApp draft."
+        );
+      }
       const text = [
         "Hello, I sent a room booking request through Where Is My Room.",
         `Room: ${property.title} — ${property.locality}, ${property.city}`,
         `My name: ${requester.fullname || requesterName}`,
         requester.mobile ? `My phone: ${requester.mobile}` : "",
         requester.email ? `My email: ${requester.email}` : "",
-        values.message?.trim() ? `Message: ${values.message.trim()}` : "",
-        "The ₹500 payment shown was a demo simulation only. No money was charged.",
-        location
-          ? `My one-time approximate location: https://maps.google.com/?q=${location.latitude},${location.longitude}`
+        bookingMessage.trim() ? `Message: ${bookingMessage.trim()}` : "",
+        locationPin
+          ? `My one-time approximate location: https://maps.google.com/?q=${locationPin.latitude},${locationPin.longitude}`
           : "",
         `Listing: ${window.location.origin}/properties/${id}`,
       ]
@@ -334,13 +402,23 @@ const PropertyDetail = () => {
         );
       } else {
         message.success(
-          "Booking request saved. Tap “Open WhatsApp” and press Send to message the owner."
+          "Request saved. Tap “Open WhatsApp” and press Send to message the owner."
         );
       }
       bookingForm.resetFields();
     } catch (error) {
+      if (error.response?.status === 401) {
+        sessionStorage.removeItem("userInfo");
+        navigate("/login", {
+          replace: true,
+          state: { from: `/properties/${id}?book=1` },
+        });
+        return;
+      }
       message.error(
-        error.response?.data?.message || "Could not send your booking request"
+        error.code === "ERR_NETWORK"
+          ? t("Booking service is unavailable. Check your connection and try again.")
+          : error.response?.data?.message || t("Could not send your booking request")
       );
     } finally {
       setBookingSubmitting(false);
@@ -828,8 +906,8 @@ const PropertyDetail = () => {
                     description={
                       <div>
                         <p className="mb-0">
-                          The ₹500 payment was simulated only. No money was
-                          charged; wait for the owner to accept your request.
+                          Your request is with the owner. No payment is needed
+                          to send it.
                         </p>
                         {bookingWhatsAppUrl && (
                           <div className="mt-3">
@@ -922,48 +1000,29 @@ const PropertyDetail = () => {
                   </Link>
                 )}
 
-                {["tenant", "user"].includes(user?.role) && (
+                {["tenant", "user"].includes(user?.role) || !user ? (
                   <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                     <Button
                       type="primary"
                       block
                       disabled={bookingSent}
-                      onClick={() => setBookingOpen(true)}
+                      onClick={startBooking}
                       className="!h-10 !rounded-xl !border-none !bg-slate-900 hover:!bg-slate-800 !text-xs sm:!text-sm !font-semibold"
                     >
-                      {t(bookingSent ? "Booking request sent" : "Request to book")}
+                      {t(bookingSent ? "Booking request sent" : "Book this room")}
                     </Button>
 
                     <Button
                       block
                       icon={<CalendarOutlined />}
                       disabled={visitSent}
-                      onClick={() => setVisitOpen(true)}
+                      onClick={startVisit}
                       className="!h-10 !rounded-xl !border-slate-200 !text-xs sm:!text-sm !font-medium hover:!border-teal-600 hover:!text-teal-800"
                     >
                       {t(visitSent ? "Visit request sent" : "Request a room visit")}
                     </Button>
                   </div>
-                )}
-
-                {!user && (
-                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                    <Button
-                      block
-                      onClick={() => navigate("/login")}
-                      className="!h-10 !rounded-xl !border-slate-200 !text-xs sm:!text-sm !font-medium"
-                    >
-                      {t("Sign in to request booking")}
-                    </Button>
-                    <Button
-                      block
-                      onClick={() => navigate("/login")}
-                      className="!h-10 !rounded-xl !border-slate-200 !text-xs sm:!text-sm !font-medium"
-                    >
-                      {t("Sign in to request a visit")}
-                    </Button>
-                  </div>
-                )}
+                ) : null}
 
                 {user?.role === "owner" && (
                   <Alert
@@ -995,9 +1054,8 @@ const PropertyDetail = () => {
         </div>
       </main>
 
-      {/* Demo Booking Modal */}
       <Modal
-        title={bookingReceipt ? "Booking request confirmation" : null}
+        title={bookingReceipt ? "Booking request sent" : "Request to book"}
         open={bookingOpen}
         onCancel={() => setBookingOpen(false)}
         footer={null}
@@ -1007,24 +1065,13 @@ const PropertyDetail = () => {
         {bookingReceipt ? (
           <div className="text-center">
             <CheckCircleFilled className="mb-3 text-5xl text-emerald-500" />
-            <Tag color="gold">{t("DEMO PAYMENT")}</Tag>
             <h2 className="mb-1 mt-3 text-xl font-bold text-slate-900 sm:text-2xl">
-              {t("Payment successful")}
+              {t("Request sent")}
             </h2>
             <p className="text-xs text-slate-500 sm:text-sm">
               {t("Your booking request is now waiting for the owner.")}
             </p>
             <div className="my-5 divide-y divide-slate-200/70 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left text-xs sm:text-sm">
-              <div className="flex justify-between py-2 first:pt-0">
-                <span className="text-slate-500">{t("Demo token")}</span>
-                <strong className="text-slate-900">₹500</strong>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-slate-500">{t("Method")}</span>
-                <strong className="capitalize text-slate-900">
-                  {t(bookingReceipt.payment?.method?.replace("_", " "))}
-                </strong>
-              </div>
               <div className="flex justify-between py-2">
                 <span className="text-slate-500">{t("Request reference")}</span>
                 <strong className="text-slate-900">
@@ -1038,12 +1085,10 @@ const PropertyDetail = () => {
             </div>
             <Alert
               className="!mb-4 !rounded-xl !text-left !text-xs"
-              type="warning"
+              type="info"
               showIcon
-              message={t("Demo only — no real money was charged")}
-              description={t(
-                "This is a visual payment simulation, not a payment receipt. Your request is not confirmed until the owner accepts it."
-              )}
+              message={t("No payment is needed to send a request")}
+              description={t("The owner will contact you to confirm availability and next steps.")}
             />
             {bookingWhatsAppUrl && (
               <a
@@ -1066,73 +1111,18 @@ const PropertyDetail = () => {
           </div>
         ) : (
           <>
-            <div className="mb-5 rounded-2xl bg-gradient-to-br from-slate-800 via-slate-900 to-teal-950 p-5 text-white">
-              <div className="flex items-center justify-between">
-                <div className="text-lg font-bold tracking-tight">RoomPay</div>
-                <Tag color="gold" className="!m-0 !rounded-md">
-                  {t("DEMO CHECKOUT")}
-                </Tag>
-              </div>
-              <p className="mb-1 mt-4 text-xs text-slate-300 sm:text-sm">
-                {property.title}
-              </p>
-              <div className="flex items-end justify-between">
-                <span className="text-xs text-slate-300 sm:text-sm">
-                  {t("Booking token")}
-                </span>
-                <strong className="text-2xl font-extrabold sm:text-3xl">
-                  ₹500
-                </strong>
-              </div>
-            </div>
-
-            <Alert
-              className="!mb-4 !rounded-xl !text-xs"
-              type="warning"
-              showIcon
-              message={t("Demo only — no real payment is taken")}
-              description={t(
-                "Do not enter card details, UPI IDs, or banking credentials. The owner must still accept your request."
-              )}
-            />
-
             <Form
               form={bookingForm}
               layout="vertical"
               onFinish={requestBooking}
-              initialValues={{ paymentMethod: "upi", shareLocation: false }}
+              initialValues={{ shareLocation: false }}
               requiredMark={false}
             >
-              <Form.Item
-                name="paymentMethod"
-                label={
-                  <span className="text-sm font-medium text-slate-700">
-                    {t("Choose a demo payment method")}
-                  </span>
-                }
-                rules={[{ required: true }]}
-              >
-                <Radio.Group className="flex w-full flex-col gap-2">
-                  <Radio value="upi" className="!text-sm">
-                    <QrcodeOutlined className="mr-1 text-teal-700" />{" "}
-                    {t("UPI (simulated)")}
-                  </Radio>
-                  <Radio value="card" className="!text-sm">
-                    <CreditCardOutlined className="mr-1 text-teal-700" />{" "}
-                    {t("Card (simulated)")}
-                  </Radio>
-                  <Radio value="net_banking" className="!text-sm">
-                    <BankOutlined className="mr-1 text-teal-700" />{" "}
-                    {t("Net banking (simulated)")}
-                  </Radio>
-                </Radio.Group>
-              </Form.Item>
-
               <Form.Item
                 name="message"
                 label={
                   <span className="text-sm font-medium text-slate-700">
-                    {t("Message to owner")}
+                    {t("Message to owner (optional)")}
                   </span>
                 }
               >
@@ -1141,7 +1131,7 @@ const PropertyDetail = () => {
                   maxLength={1000}
                   showCount
                   placeholder={t(
-                    "Tell the owner when you would like to move in."
+                    "Add your preferred move-in date or a question (optional)."
                   )}
                   className="!rounded-xl !text-base sm:!text-sm"
                 />
@@ -1166,14 +1156,12 @@ const PropertyDetail = () => {
                 loading={bookingSubmitting}
                 className="!h-11 !rounded-xl !border-none !bg-teal-700 hover:!bg-teal-800 !text-sm !font-semibold"
               >
-                {t("Simulate success & send booking request")}
+                {t("Send booking request")}
               </Button>
             </Form>
 
             <p className="mb-0 mt-3 text-center text-[11px] leading-relaxed text-slate-400 sm:text-xs">
-              {t(
-                "No payment provider is connected. This is a test-only visual simulation. WhatsApp opens a draft that you must review and send."
-              )}
+              {t("No payment is taken now. You can message the owner on WhatsApp after sending the request.")}
             </p>
           </>
         )}

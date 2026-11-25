@@ -884,7 +884,7 @@ const UserDashboard = () => {
             <div className="dashboard-section-heading">
               <div>
                 <h2>{t("Room booking requests")}</h2>
-                <p>{t("These are requests with a ₹500 demo payment simulation. No money was collected. Accepting a request marks the listing as rented.")}</p>
+                <p>{t("Room requests do not require payment. Accepting a request marks the listing as rented.")}</p>
               </div>
             </div>
             {receivedBookings.length ? receivedBookings.map((booking) => (
@@ -900,9 +900,15 @@ const UserDashboard = () => {
                       {booking.requesterId?.email ? ` · ${booking.requesterId.email}` : ""}
                       {booking.requesterId?.mobile ? ` · ${booking.requesterId.mobile}` : ""}
                     </p>
-                    <p className="mb-1 text-sm text-slate-600">
-                      ₹{booking.payment?.amount} · {t(booking.payment?.method?.replace("_", " "))} · {t("Simulated only")}
-                    </p>
+                    {booking.payment ? (
+                      <p className="mb-1 text-sm text-slate-600">
+                        ₹{booking.payment.amount} · {t(booking.payment.method?.replace("_", " "))} · {t("Simulated only")}
+                      </p>
+                    ) : (
+                      <p className="mb-1 text-sm text-slate-600">
+                        {t("No payment was requested")}
+                      </p>
+                    )}
                     {booking.message && <p className="mb-0 text-slate-700">{booking.message}</p>}
                     <time className="mt-2 block text-xs text-slate-400">
                       {t("Received")} {new Date(booking.createdAt).toLocaleString()}
@@ -919,7 +925,7 @@ const UserDashboard = () => {
             )) : (
               <Card className="empty-dashboard">
                 <h3>{t("No booking requests yet")}</h3>
-                <p>{t("Renter requests will appear here. Demo payments are not real money.")}</p>
+                <p>{t("Renter requests will appear here. No payment is taken when a request is sent.")}</p>
               </Card>
             )}
           </section>
@@ -1140,9 +1146,13 @@ const UserDashboard = () => {
                     <p className="mb-1 text-sm text-slate-500">
                       {booking.propertyId?.locality}, {booking.propertyId?.city}
                     </p>
-                    <p className="mb-0 text-sm">
-                      ₹{booking.payment?.amount} {t("demo payment")} · {t(booking.payment?.method?.replace("_", " "))} · {t("No money charged")}
-                    </p>
+                    {booking.payment ? (
+                      <p className="mb-0 text-sm">
+                        ₹{booking.payment.amount} {t("demo payment")} · {t(booking.payment.method?.replace("_", " "))} · {t("No money charged")}
+                      </p>
+                    ) : (
+                      <p className="mb-0 text-sm">{t("No payment was requested")}</p>
+                    )}
                     {booking.message && <p className="mb-0 mt-2">{booking.message}</p>}
                     <p className="mb-0 mt-2 text-xs text-slate-500">
                       {t("Owner")}: {booking.ownerId?.fullname || t("Property owner")}

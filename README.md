@@ -14,11 +14,11 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 - Owner ID submission for PAN, Aadhaar, or Voter ID, with encrypted storage and an admin-only review screen
 - Public Help & Support form for suspected fraud, safety concerns, and crime reports; admins review and manage report status
 - Saved properties and owner enquiries
-- Booking requests with an explicitly simulated ₹500 demo payment (no real money is charged)
+- Simple booking requests with no payment required; owners review and accept or decline
 - Room visit requests with owner confirmation or decline and in-app status updates
 - Notifications for incoming enquiries and owner responses
 - Enquiries are delivered to the owner account that created the listing. Owners see renter requests near the top of **Dashboard → Enquiries received**; an open owner dashboard refreshes every 10 seconds and on returning to the tab. Renters can track requests under **Dashboard → Enquiries sent**. Notifications are in-app only (no email, WhatsApp, or push delivery yet).
-- Renters can also open a prefilled WhatsApp message to the listing contact after sending an enquiry or booking request. WhatsApp requires the renter to review and send the message; the app cannot send it silently. Sharing a one-time approximate GPS pin is optional and requires the renter’s permission; the location is not stored by the app.
+- Renters can also open a prefilled WhatsApp message to the listing contact after sending an enquiry or booking request. WhatsApp requires the renter to review and send the message; the app cannot send it silently. During an enquiry or booking request, sharing a one-time approximate GPS pin is optional and requires the renter’s permission; the location is not stored by the app.
 - Reviews from renters after an owner accepts their enquiry
 - Owner listing management and enquiry responses
 - Owner room-photo uploads with server-side AI-generated image screening
@@ -33,14 +33,14 @@ A web platform for finding and listing PGs, rooms, and flats. Renters can search
 - Frontend: React, Vite, Tailwind CSS, Ant Design
 - Backend: Node.js, Express
 - Database: MongoDB with Mongoose
-- Authentication: Firebase Phone Authentication or email OTP for signup verification, with optional bcrypt-checked email/password sign-in and a JWT in an HTTP-only cookie
+- Authentication: Google sign-in for renters, Firebase Phone Authentication or email OTP for signup verification, and JWTs in HTTP-only cookies
 
 ## Run locally
 
-Prerequisites: Node.js 18+, a MongoDB connection string, and a Firebase project with Phone Authentication enabled.
+Prerequisites: Node.js 18+, a MongoDB connection string, and a Firebase project with Phone and Google Authentication enabled.
 
-1. In Firebase Console, enable **Authentication → Phone**, add your local and deployed frontend domains to the authorized domains list, and configure the SMS region policy. Create a Firebase web app and set these values in `frontend/.env`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Firebase phone SMS has quotas and may incur charges depending on region and usage; confirm current Firebase pricing and quotas before deployment. Firebase test phone numbers can be used during development.
-2. Configure `Backend/.env` with `DB_URL` and `AUTH_SECRETE`. Phone OTP also needs `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` from a Firebase service account for the same project. Keep the private key server-side; when stored with escaped newlines, it should contain `\\n`. Never put service-account credentials in frontend variables or source control. Email OTP and password-reset mail need `SENDER_EMAIL` and either `RESEND_API_KEY` or a Gmail app password in `SENDER_PASSWORD`. Password-reset links additionally need `FORGOT_TOKEN_SECRET` and `DOMAIN`. `DB_URL` should point to your Atlas cluster; this app explicitly uses the `where-is-my-room` database so its collections stay separate from the Crypto Tracker and Expense Tracker databases. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
+1. In Firebase Console, enable **Authentication → Phone** and **Authentication → Google**, add your local and deployed frontend domains to the authorized domains list, and configure the SMS region policy. Create a Firebase web app and set these values in `frontend/.env`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`. Firebase phone SMS has quotas and may incur charges depending on region and usage; confirm current Firebase pricing and quotas before deployment. Firebase test phone numbers can be used during development.
+2. Configure `Backend/.env` with `DB_URL` and `AUTH_SECRETE`. Firebase token verification also needs `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` from a Firebase service account for the same project. Keep the private key server-side; when stored with escaped newlines, it should contain `\\n`. Never put service-account credentials in frontend variables or source control. Email OTP and password-reset mail need `SENDER_EMAIL` and either `RESEND_API_KEY` or a Gmail app password in `SENDER_PASSWORD`. Password-reset links additionally need `FORGOT_TOKEN_SECRET` and `DOMAIN`. `DB_URL` should point to your Atlas cluster; this app explicitly uses the `where-is-my-room` database so its collections stay separate from the Crypto Tracker and Expense Tracker databases. The API starts only after MongoDB connects; if startup reports a database connection failure, check `DB_URL`, database availability, and (for Atlas) the network access/IP allowlist.
 3. Set `frontend/.env` so `VITE_BASE_URL` points to the backend, for example `http://localhost:3030`.
    - For local development, open both the frontend and API with the same host (`localhost` or `127.0.0.1`) so the browser sends the login cookie correctly. The frontend automatically matches loopback API URLs to the current page host.
 4. Start the backend:
@@ -61,7 +61,7 @@ Prerequisites: Node.js 18+, a MongoDB connection string, and a Firebase project 
 
 Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`).
 
-During signup, users choose to verify either their phone with Firebase OTP or their email with an emailed OTP. Email addresses are trimmed and stored in lowercase, and duplicate checks ignore case across both signup methods. A phone signup that supplies an email reserves that address too, even if email/password sign-in is not enabled. Email verification requires an email and a password of at least 8 characters; its emailed OTP expires after five minutes. Phone verification allows email and password as optional sign-in details. There is no email verification link. Email/password sign-in and password reset are available for accounts that have a password. Existing email/password accounts can continue signing in with email. Existing accounts are not automatically linked to Firebase; ask support to migrate an existing account before using phone OTP with it or attempting to create another account with its phone number. This applies to administrator accounts too.
+Renters can continue with Google from signup or sign-in; Google email verification is checked by the backend, and new Google accounts are created as renters. Google accounts do not require a phone number to register. Other users can choose phone verification with Firebase OTP or email verification with an emailed OTP. Email addresses are trimmed and stored in lowercase, and duplicate checks ignore case across signup methods. A phone signup that supplies an email reserves that address too, even if email/password sign-in is not enabled. Email verification requires an email and a password of at least 8 characters; its emailed OTP expires after five minutes. Phone verification allows email and password as optional sign-in details. There is no email verification link. Email/password sign-in and password reset are available for accounts that have a password. Existing accounts are not automatically linked to Firebase; use the original sign-in method for an existing email, or ask support to migrate before using phone OTP with it or attempting to create another account with its phone number. This applies to administrator accounts too.
 
 For an existing deployment, migrate the email index before deploying the optional-email schema. The old unique index allows only one missing email. In the `where-is-my-room` database, replace it with a sparse unique index:
 
@@ -92,7 +92,7 @@ Configure `OWNER_ID_ENCRYPTION_KEY` in `Backend/.env` as a base64-encoded 32-byt
 
 ## Location search and sample listings
 
-Search supports Indian 6-digit PIN codes, and owners can use a PIN code to suggest the city, state, and post office when creating a listing. The room finder requests browser GPS permission when opened and searches within 10 km if allowed. It shows approximate coordinates and a retry button; if permission is denied or location is unavailable, people can search by city or PIN code. The current-location search is not saved to the user's profile and does not use a reverse-geocoding service. Exact listing coordinates are not returned by public listing APIs.
+Search supports Indian 6-digit PIN codes, and owners can use a PIN code to suggest the city, state, and post office when creating a listing. When a renter selects **Find near me**, the browser requests GPS permission and the backend uses OpenStreetMap Nominatim reverse geocoding to look up and fill the approximate Indian PIN code. Search includes listings in that PIN code **or** within 10 km of the renter's coordinates; nearby listings are sorted by distance. If reverse lookup cannot find a PIN code, the GPS-radius search still runs. This search is not saved to the user's profile, and exact listing coordinates are not returned by public listing APIs.
 
 The **Help & Support** form appears below the search results and accepts reports of suspected fraud, safety concerns, or crime. Reports can be submitted without signing in; reporter contact details and the reported account/listing are optional. Only admins can see reports and update their status. Reports do not automatically disable accounts; only an admin can disable one from the **People** tab after review. The form is not an emergency service and does not contact law enforcement.
 
@@ -130,6 +130,7 @@ Only assign the admin role to an account whose phone was verified and whose iden
 
 - `GET /api/properties` — search available listings
 - `GET /api/location/pincode/:pincode` — free Indian PIN-code lookup
+- `GET /api/location/pincode?latitude=...&longitude=...` — reverse lookup of the Indian PIN code for GPS coordinates
 - `POST /api/assistant/chat` — free listing-aware room-finding assistant
 - `POST /api/support/reports` — submit a public fraud, safety, or crime report
 - `GET /api/properties/:id` — listing details
@@ -140,10 +141,11 @@ Only assign the admin role to an account whose phone was verified and whose iden
 - `PUT` / `DELETE /api/properties/:id` — update or remove an owned listing
 - `GET /api/user/favorites` and `PUT /api/user/favorites/:propertyId` — saved listings
 - `POST /api/user/phone/signup` and `POST /api/user/phone/login` — create an account or sign in with a Firebase-verified phone ID token
+- `POST /api/user/google/auth` — create a renter account or sign in with a Firebase-verified Google ID token
 - `POST /api/user/email/signup/request-otp` and `POST /api/user/email/signup` — request and confirm an email signup OTP
 - `POST /api/user/email/login` — optional email/password sign-in for accounts with a password
 - `POST /api/user/verification/request` — request a manual owner-profile review
-- `POST /api/bookings` — send a booking request with a demo-only simulated payment
+- `POST /api/bookings` — send a booking request with an optional message; no payment is required
 - `POST /api/visits` — request a future room visit; owners can confirm or decline from their dashboard
 - `GET /api/bookings/mine` and `GET /api/bookings/received` — renter and owner booking requests
 - `PATCH /api/bookings/:id` — owner accepts or declines a booking request
@@ -154,12 +156,12 @@ Only assign the admin role to an account whose phone was verified and whose iden
 - `GET /api/admin/overview` — marketplace statistics
 - `/api/admin/properties`, `/api/admin/inquiries`, `/api/admin/reviews`, `/api/admin/owner-verification` — admin tools, including manual owner-profile review
 - `GET /api/admin/support/reports` and `PATCH /api/admin/support/reports/:id` — admin-only support report queue and status updates
-- `GET /api/bookings/admin` — admin view of booking requests and simulated payment methods
+- `GET /api/bookings/admin` — admin view of booking requests
 
-## Demo booking payments
+## Booking requests
 
-Booking requests currently include a simulated ₹500 token and a demo method selection (UPI, card, or net banking). This does not connect to a payment provider, collect payment details, or charge or transfer money. The owner must still accept the booking request; accepting it marks the listing as rented. Do not present a simulated payment as a real receipt or rely on it for production transactions.
+Renters can send a booking request with an optional note without entering payment details. An optional checkbox can add a one-time approximate GPS pin to the WhatsApp draft; it is not stored by the app. The owner can accept or decline the request; accepting it marks the listing as rented. Existing records from the former demo-payment flow remain visible in dashboards.
 
-WhatsApp contact uses the listing’s `contactPhone`. For Indian 10-digit numbers, the site adds the `+91` country code when creating the WhatsApp draft. A renter may separately opt in to share a rounded, one-time approximate GPS pin. The site cannot get a person’s location from their phone number and does not provide live location tracking.
+WhatsApp contact uses the listing’s `contactPhone`. For Indian 10-digit numbers, the site adds the `+91` country code when creating the WhatsApp draft. While sending an enquiry or booking request, a renter may separately opt in to share a rounded, one-time approximate GPS pin. The site cannot get a person’s location from their phone number and does not provide live location tracking.
 
 Owners upload listing photos through the app. The backend checks photos with Sightengine when credentials are configured; see [Room photo uploads](#room-photo-uploads) for setup and limitations.
