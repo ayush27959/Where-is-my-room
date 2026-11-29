@@ -75,7 +75,7 @@ npm run android:sync
 npm run android:open
 ```
 
-In Android Studio, build a debug APK with **Build → Build Bundle(s) / APK(s) → Build APK(s)**. The generated APK is at `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. To enable the **Download Android app** button on the deployed website, publish that APK at `frontend/public/downloads/where-is-my-room.apk` and deploy the frontend. Debug APKs are for testing; sign a release APK with a privately managed release key before public distribution or Play Store publishing.
+In Android Studio, build a debug APK with **Build → Build Bundle(s) / APK(s) → Build APK(s)**. The generated APK is at `frontend/android/app/build/outputs/apk/debug/app-debug.apk`; copy it to `frontend/public/downloads/where-is-my-room.apk` and deploy the frontend to update the website's **Download Android app** button. That APK is debug-signed for testing; sign a release APK with a privately managed release key before public distribution or Play Store publishing.
 
 For an existing deployment, migrate the email index before deploying the optional-email schema. The old unique index allows only one missing email. In the `where-is-my-room` database, replace it with a sparse unique index:
 
