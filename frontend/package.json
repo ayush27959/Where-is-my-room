@@ -6,11 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "android:sync": "vite build --outDir dist-android && cap sync android",
+    "android:open": "cap open android",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.1",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "@tailwindcss/vite": "^4.2.2",
     "animate.css": "^4.1.1",
     "antd": "^6.3.4",
@@ -30,6 +34,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^9.39.4",
     "@rolldown/plugin-babel": "^0.2.0",
     "@types/react": "^19.2.14",

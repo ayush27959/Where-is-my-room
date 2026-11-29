@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Where Is My Room</string>
+    <string name="title_activity_main">Where Is My Room</string>
+    <string name="package_name">com.whereismyroom.app</string>
+    <string name="custom_url_scheme">com.whereismyroom.app</string>
+</resources>

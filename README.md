@@ -63,6 +63,20 @@ Open the Vite URL printed in the frontend terminal (normally `http://localhost:5
 
 Renters can continue with Google from signup or sign-in; Google email verification is checked by the backend, and new Google accounts are created as renters. Google accounts do not require a phone number to register. Other users can choose phone verification with Firebase OTP or email verification with an emailed OTP. Email addresses are trimmed and stored in lowercase, and duplicate checks ignore case across signup methods. A phone signup that supplies an email reserves that address too, even if email/password sign-in is not enabled. Email verification requires an email and a password of at least 8 characters; its emailed OTP expires after five minutes. Phone verification allows email and password as optional sign-in details. There is no email verification link. Email/password sign-in and password reset are available for accounts that have a password. Existing accounts are not automatically linked to Firebase; use the original sign-in method for an existing email, or ask support to migrate before using phone OTP with it or attempting to create another account with its phone number. This applies to administrator accounts too.
 
+## Android app (APK)
+
+The Android app wraps the same React frontend using Capacitor. Install Android Studio with the Android SDK and a supported JDK, then configure `frontend/.env` with the deployed backend URL in `VITE_BASE_URL` before building. The Android WebView origin (`https://localhost`) is allowed by the backend CORS configuration.
+
+From `frontend`, run:
+
+```powershell
+npm install
+npm run android:sync
+npm run android:open
+```
+
+In Android Studio, build a debug APK with **Build → Build Bundle(s) / APK(s) → Build APK(s)**. The generated APK is at `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. To enable the **Download Android app** button on the deployed website, publish that APK at `frontend/public/downloads/where-is-my-room.apk` and deploy the frontend. Debug APKs are for testing; sign a release APK with a privately managed release key before public distribution or Play Store publishing.
+
 For an existing deployment, migrate the email index before deploying the optional-email schema. The old unique index allows only one missing email. In the `where-is-my-room` database, replace it with a sparse unique index:
 
 ```javascript

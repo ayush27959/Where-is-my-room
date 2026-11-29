@@ -1,0 +1,8 @@
+{
+  "appId": "com.whereismyroom.app",
+  "appName": "Where Is My Room",
+  "webDir": "dist-android",
+  "server": {
+    "androidScheme": "https"
+  }
+}

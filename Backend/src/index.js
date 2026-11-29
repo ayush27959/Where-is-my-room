@@ -36,6 +36,7 @@ app.use(cors({
       !origin ||
       origin.startsWith("http://localhost") ||
       origin.startsWith("http://127.0.0.1") ||
+      origin === "https://localhost" ||
       origin.endsWith(".vercel.app")
     ) {
       callback(null, true);

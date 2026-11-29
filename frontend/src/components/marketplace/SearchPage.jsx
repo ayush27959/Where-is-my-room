@@ -4,6 +4,7 @@ import {
   AimOutlined,
   ArrowRightOutlined,
   DashboardOutlined,
+  DownloadOutlined,
   EnvironmentOutlined,
   HomeOutlined,
   LoginOutlined,
@@ -547,6 +548,15 @@ const SearchPage = () => {
                   "Explore rooms, PGs, and flats near the places that matter to you."
                 )}
               </p>
+              <Button
+                type="default"
+                icon={<DownloadOutlined />}
+                href="/downloads/where-is-my-room.apk"
+                download="where-is-my-room.apk"
+                className="!mt-5 !h-10 !rounded-xl !border-white/30 !bg-white/10 !font-semibold !text-white hover:!border-white/50 hover:!bg-white/20"
+              >
+                {t("Download Android app")}
+              </Button>
             </div>
 
             {heroImage && (
